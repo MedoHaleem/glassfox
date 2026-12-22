@@ -475,16 +475,69 @@ toolbar
 }
 
 /* ============================================================================
- * 8. Sliding Hover Pill (URL bar results: overlays-and-popups.css)
+ * 8. Stage for Moving Glass, and the Sliding Hover Pill (URL bar results:
+ *    overlays-and-popups.css)
  * ============================================================================ */
+
+/* The scripts put glass that moves in here. Being scrollable is the point: WebRender keeps
+ * scrolled content in compositor tiles of its own, so what moves inside is not painted
+ * together with what is below it. Next to a backdrop-filter that saves blurring the page
+ * again on every frame. */
+.nova-glass-stage {
+  position: absolute;
+  inset: 0;
+  /* Behind the items, but above the container's background */
+  z-index: -1;
+  overflow: scroll;
+  scrollbar-width: none;
+  will-change: scroll-position;
+  pointer-events: none;
+  contain: layout style;
+}
+
+.nova-glass-stage::after {
+  content: "";
+  display: block;
+  height: calc(100% + 2px);
+}
+
+/* Pointer light of a surface that nova_glass_specular.uc.mjs lights from a stage: the same
+ * spot and rim the surface would paint itself, as elements that can move on their own */
+.nova-glass-glow {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: clip;
+}
+
+.nova-glass-spot {
+  position: absolute;
+  inset: -32px auto auto -32px;
+  width: 64px;
+  height: 64px;
+  opacity: 0;
+  background: radial-gradient(
+    32px circle,
+    var(--glass-sheen-color) 0%,
+    color-mix(in srgb, var(--glass-sheen-color) 32%, transparent) 45%,
+    transparent 82%
+  );
+  will-change: transform, opacity;
+}
+
+.nova-glass-rim {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  background: var(--glass-bevel-gradient) border-box border-area;
+}
 
 .nova-glass-hover-pill {
   display: none;
   position: absolute;
   top: 0;
   left: 0;
-  /* Behind the items and the selected tab's own pill, but above the container's background */
-  z-index: -1;
   box-sizing: border-box;
   pointer-events: none;
   contain: layout style;
@@ -496,6 +549,10 @@ toolbar
   #tabbrowser-tabs[data-glass-hover-pill] {
     /* Keeps the pill's z-index: -1 from dropping behind the toolbar background */
     isolation: isolate;
+  }
+
+  #tabbrowser-tabs > .nova-glass-hover-pill {
+    z-index: -1;
   }
 
   .nova-glass-hover-pill[data-active] {

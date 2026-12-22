@@ -52,6 +52,53 @@
     var(--glass-scrim-active) padding-box !important;
 }
 
+/* The pointer light is drawn on a stage: over the input's own background, and in the results
+ * over the visible part of theirs, which starts at the seam */
+.urlbar > .nova-glass-stage {
+  z-index: auto;
+}
+
+/* Rounded here and not on the stage: a second rounded clip would soften the rim's corners */
+.urlbar > .nova-glass-stage > * {
+  border-radius: var(--glass-radius-pill);
+}
+
+.urlbar:not([popover-open]) > .nova-glass-stage > .nova-glass-glow {
+  /* The background keeps its spot inside the border, which the rim fills */
+  border: 1px solid transparent;
+}
+
+.urlbar:not([in-page], [popover-open]) > .urlbar-background[data-glass-specular] {
+  /* The rim on the stage takes over */
+  --glass-bevel-gradient: none;
+}
+
+.urlbar[popover-open] > .nova-glass-stage {
+  inset-inline: calc(-1 * (var(--urlbar-background-overhang-open) + var(--urlbar-input-growth-open-inline)));
+  inset-block:
+    calc(-1 * (var(--urlbar-background-overhang-open) + var(--urlbar-input-growth-open-block)))
+    calc(-1 * var(--urlbar-input-growth-open-block));
+}
+
+.urlbar[popover-open] > .nova-glass-stage > .nova-glass-glow {
+  border-radius: var(--urlbar-background-border-top-radius-open) var(--urlbar-background-border-top-radius-open) 0 0;
+}
+
+.urlbar[popover-open] > .nova-glass-stage > .nova-glass-rim {
+  display: none;
+}
+
+.urlbarView > .nova-glass-stage {
+  inset-inline: calc(-1 * var(--urlbarview-joint-background-outset-inline));
+  inset-block:
+    calc(-1 * var(--urlbarview-margin-block))
+    calc(-1 * var(--urlbarview-joint-background-outset-block));
+}
+
+.urlbarView > .nova-glass-stage > .nova-glass-glow {
+  border-radius: 0 0 var(--glass-radius-shell) var(--glass-radius-shell);
+}
+
 /* Open Popover URL bar: single-layer WebRender blur across the input half and
  * anchor-positioned results view without nested Backdrop Roots or seam clipping. */
 .urlbar:not([in-page])[popover-open],
@@ -73,6 +120,14 @@
   box-shadow: var(--glass-shadow-floating) !important;
 }
 
+/* On bare Mica this half lies over an empty, transparent toolbar, so its blur has nothing to
+ * blur and would only cost a second pass over the window. A theme's tint gives it something. */
+@media (-moz-windows-mica) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) {
+  :root[customtitlebar]:not([lwtheme]) .urlbar:not([in-page])[popover-open] > .urlbar-background {
+    backdrop-filter: none !important;
+  }
+}
+
 .urlbar:not([in-page]) > .urlbarView:popover-open {
   background-color: transparent !important;
   backdrop-filter: none !important;
@@ -86,13 +141,22 @@
   border-radius: var(--glass-radius-shell) !important;
   border-start-start-radius: 0 !important;
   border-start-end-radius: 0 !important;
+  /* Firefox's own clip at the seam, written as a polygon. With an inset() WebRender also clips
+   * what the blur reads once the stage has tiles of its own, and the glass changes along the
+   * seam as soon as a row is hovered. */
+  clip-path: polygon(
+    calc(-1 * var(--urlbar-joint-background-shadow-margin)) var(--urlbar-joint-background-overlap),
+    calc(100% + var(--urlbar-joint-background-shadow-margin)) var(--urlbar-joint-background-overlap),
+    calc(100% + var(--urlbar-joint-background-shadow-margin)) calc(100% + var(--urlbar-joint-background-shadow-margin)),
+    calc(-1 * var(--urlbar-joint-background-shadow-margin)) calc(100% + var(--urlbar-joint-background-shadow-margin))
+  ) !important;
   box-shadow: var(--glass-shadow-floating) !important;
 }
 
 /* Sliding hover pill for result rows; its base rules are in tabs-and-chrome.css, section 8.
  * Keeps Firefox's own row shape and hover color so it matches the selected row. */
 @media -moz-pref("user.glass.hover-pill") and (prefers-reduced-motion: no-preference) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
-  .urlbar:not([in-page]) > .urlbarView > .nova-glass-hover-pill[data-active] {
+  .urlbar:not([in-page]) > .urlbarView > .nova-glass-stage > .nova-glass-hover-pill[data-active] {
     border-radius: max(0px, var(--urlbarview-row-border-radius) - var(--urlbarview-row-gutter));
     background:
       var(--glass-bevel-gradient) border-box border-area,
@@ -401,7 +465,9 @@ window[subdialog] .titleIcon {
   }
 
   /* Firefox's own row shape and hover color, so it matches the row focused by keyboard */
-  :is(panelview, .searchmode-switcher-panel-list) > .nova-glass-hover-pill[data-active] {
+  :is(panelview, .searchmode-switcher-panel-list)
+    > .nova-glass-stage
+    > .nova-glass-hover-pill[data-active] {
     border-radius: var(--panel-menuitem-border-radius);
     background:
       var(--glass-bevel-gradient) border-box border-area,

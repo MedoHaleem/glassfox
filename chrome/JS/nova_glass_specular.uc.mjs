@@ -2,7 +2,7 @@
 // @name            Nova Liquid Glass Pointer Specular
 // @description     Turns Liquid Glass specular rim lighting on Firefox 162 chrome surfaces towards the cursor, easing in and back to rest.
 // @author          nova-glass
-// @version         1.3.0
+// @version         1.4.0
 // @include         main
 // ==/UserScript==
 
@@ -57,6 +57,53 @@ const getBoolPref = (name, fallback) => {
   }
 };
 
+const makeDiv = (className) => {
+  const el = document.createElement("div");
+  el.className = className;
+  return el;
+};
+
+// Moving glass is drawn in a stage: a scrollable box, which WebRender gives compositor tiles
+// of its own. Moving something in it repaints nothing underneath, above all no blur. The one
+// in the results is shared with nova_glass_hover_pill.uc.mjs.
+const getStage = (host, below) => {
+  let stage = host.querySelector(":scope > .nova-glass-stage");
+  if (!stage) {
+    stage = makeDiv("nova-glass-stage");
+    stage.setAttribute("aria-hidden", "true");
+    stage.tabIndex = -1;
+    if (below) {
+      below.after(stage);
+    } else {
+      host.append(stage);
+    }
+  }
+  return stage;
+};
+
+// The spot, and the rim if there is one, for a surface that is lit from a stage. They go
+// below any hover pill.
+const makeFixture = ({ host, below, hasRim }) => {
+  const stage = getStage(host, below);
+  const glow = makeDiv("nova-glass-glow");
+  const spot = makeDiv("nova-glass-spot");
+  const rim = hasRim ? makeDiv("nova-glass-rim") : null;
+  glow.append(spot);
+  stage.prepend(...(rim ? [glow, rim] : [glow]));
+  return {
+    glow,
+    spot,
+    rim,
+    remove() {
+      glow.remove();
+      rim?.remove();
+      if (!stage.firstElementChild) {
+        stage.remove();
+      }
+    },
+  };
+};
+
 const resolveGlassTarget = (node) => {
   if (!node || typeof node.closest !== "function") {
     return null;
@@ -84,13 +131,17 @@ const resolveGlassTarget = (node) => {
   const urlbarView = node.closest(".urlbarView:popover-open");
   if (urlbarView) {
     const surface = urlbarView.querySelector(":scope > .urlbarView-background");
-    return surface ? { owner: urlbarView, surface } : null;
+    return surface
+      ? { owner: urlbarView, surface, stage: { host: urlbarView } }
+      : null;
   }
 
   const urlbar = node.closest(".urlbar:not([in-page])");
   if (urlbar) {
     const surface = urlbar.querySelector(":scope > .urlbar-background");
-    return surface ? { owner: urlbar, surface } : null;
+    // Right above its background, which leaves it below the input
+    const stage = { host: urlbar, below: surface, hasRim: true };
+    return surface ? { owner: urlbar, surface, stage } : null;
   }
 
   // Capsules sit behind the buttons and take no events, so find the one under the button
@@ -153,9 +204,11 @@ const initSpecularTracker = () => {
   let activeSurface = null;
   // What the pointer's position is measured against, usually the surface itself
   let activeFrame = null;
+  // The stage to light the surface from, or null to light it through its own style
+  let activeStage = null;
+  let pointerNode = null;
   let pointerX = 0;
   let pointerY = 0;
-  let pointerMoved = false;
   let rafId = 0;
   let lastTime = 0;
   let enabled = false;
@@ -170,6 +223,7 @@ const initSpecularTracker = () => {
   };
 
   const clearSurface = (surface) => {
+    lights.get(surface)?.fixture?.remove();
     surface.removeAttribute(ATTR_SPECULAR);
     for (const prop of [PROP_ANGLE, PROP_X, PROP_Y, PROP_GLOW]) {
       surface.style.removeProperty(prop);
@@ -188,7 +242,8 @@ const initSpecularTracker = () => {
     activeOwner = null;
     activeSurface = null;
     activeFrame = null;
-    pointerMoved = false;
+    activeStage = null;
+    pointerNode = null;
   };
 
   const clearAll = () => {
@@ -224,6 +279,10 @@ const initSpecularTracker = () => {
     let light = lights.get(activeSurface);
     if (!light) {
       light = { angle: REST_ANGLE, glow: 0 };
+      if (activeStage) {
+        light.fixture = makeFixture(activeStage);
+      }
+      activeSurface.setAttribute(ATTR_SPECULAR, "");
       lights.set(activeSurface, light);
     }
 
@@ -232,11 +291,59 @@ const initSpecularTracker = () => {
     const dx = (pointerX - cx) / (rect.width / 2);
     const dy = (pointerY - cy) / (rect.height / 2);
     light.targetAngle = (Math.atan2(dy, dx) * 180) / Math.PI + 270;
+    if (light.fixture) {
+      const { glow } = light.fixture;
+      const { left, top } = glow.getBoundingClientRect();
+      light.x = clamp(pointerX, rect.left, rect.right) - left - glow.clientLeft;
+      light.y = clamp(pointerY, rect.top, rect.bottom) - top - glow.clientTop;
+      return;
+    }
     light.x = clamp(((pointerX - rect.left) / rect.width) * 100, 0, 100);
     light.y = clamp(((pointerY - rect.top) / rect.height) * 100, 0, 100);
   };
 
+  const followPointer = () => {
+    const target = resolveGlassTarget(pointerNode);
+    if (activeSurface && target?.surface !== activeSurface) {
+      release();
+    }
+    pointerNode = null;
+    if (!target) {
+      return;
+    }
+    if (!activeSurface) {
+      activeOwner = target.owner;
+      activeSurface = target.surface;
+      activeStage = target.stage ?? null;
+      activeOwner.addEventListener("pointerleave", release, { passive: true });
+    }
+    activeFrame = target.frame ?? target.surface;
+    aimAtPointer();
+  };
+
+  const writeFixture = ({ spot, rim }, light) => {
+    const angle = `${roundHalf(light.angle)}deg`;
+    if (rim && light.writtenAngle !== angle) {
+      light.writtenAngle = angle;
+      rim.style.setProperty(PROP_ANGLE, angle);
+    }
+    const position = `translate(${light.x.toFixed(2)}px, ${light.y.toFixed(2)}px)`;
+    if (light.writtenPosition !== position) {
+      light.writtenPosition = position;
+      spot.style.transform = position;
+    }
+    const glow = light.glow.toFixed(2);
+    if (light.writtenGlow !== glow) {
+      light.writtenGlow = glow;
+      spot.style.opacity = glow;
+    }
+  };
+
   const writeLight = (surface, light) => {
+    if (light.fixture) {
+      writeFixture(light.fixture, light);
+      return;
+    }
     const angle = `${roundHalf(light.angle)}deg`;
     // Half a percent of a wide results list is about 10px, enough for the spot to stutter
     const specX = `${light.x.toFixed(2)}%`;
@@ -249,7 +356,6 @@ const initSpecularTracker = () => {
     }
     light.written = written;
 
-    surface.setAttribute(ATTR_SPECULAR, "");
     surface.style.setProperty(PROP_ANGLE, angle);
     surface.style.setProperty(PROP_X, specX);
     surface.style.setProperty(PROP_Y, specY);
@@ -262,9 +368,8 @@ const initSpecularTracker = () => {
     lastTime = now;
     const progress = 1 - Math.exp(-dt / LIGHT_TIME_CONSTANT);
 
-    if (pointerMoved) {
-      pointerMoved = false;
-      aimAtPointer();
+    if (pointerNode) {
+      followPointer();
     }
 
     let moving = false;
@@ -292,26 +397,14 @@ const initSpecularTracker = () => {
     }
   };
 
+  // A fast mouse sends many of these per frame, so only note the last one
   const onPointerMove = (event) => {
     if (!enabled) {
       return;
     }
-    const target = resolveGlassTarget(event.target);
-    if (activeSurface && target?.surface !== activeSurface) {
-      release();
-    }
-    if (!target) {
-      return;
-    }
-    if (!activeSurface) {
-      activeOwner = target.owner;
-      activeSurface = target.surface;
-      activeOwner.addEventListener("pointerleave", release, { passive: true });
-    }
-    activeFrame = target.frame ?? target.surface;
+    pointerNode = event.target;
     pointerX = event.clientX;
     pointerY = event.clientY;
-    pointerMoved = true;
     schedule();
   };
 

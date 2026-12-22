@@ -2,7 +2,7 @@
 // @name            Nova Liquid Glass Tab Lens
 // @description     Slides an elevated Liquid Glass magnifying lens across Firefox 162 tabs on click, keyboard switch, and active-tab press-and-hold (inspired by moerat.dev GlassTabBar).
 // @author          nova-glass
-// @version         1.1.0
+// @version         1.1.1
 // @include         main
 // ==/UserScript==
 
@@ -71,6 +71,24 @@ const stepSpring = (value, velocity, target, { stiffness, damping }, dt) => {
   const nextVel = velocity + force * dt;
   const nextVal = value + nextVel * dt;
   return [nextVal, nextVel];
+};
+
+// Every visible tab is measured on every frame of a glide, so look its parts up only once
+const tabParts = new WeakMap();
+
+const getParts = (tab) => {
+  let parts = tabParts.get(tab);
+  if (!parts?.background?.isConnected) {
+    const stack = tab.querySelector(":scope > .tab-stack");
+    parts = {
+      stack,
+      background: stack?.querySelector(":scope > .tab-background"),
+      icon: stack?.querySelector(":scope > .tab-content > .tab-icon-stack"),
+      label: stack?.querySelector(":scope > .tab-content > .tab-label-container"),
+    };
+    tabParts.set(tab, parts);
+  }
+  return parts;
 };
 
 const initTabLens = () => {
@@ -146,11 +164,11 @@ const initTabLens = () => {
     if (!tab || !tab.isConnected || tab.hidden) {
       return null;
     }
-    const bg = tab.querySelector(":scope > .tab-stack > .tab-background");
-    if (!bg) {
+    const { background } = getParts(tab);
+    if (!background) {
       return null;
     }
-    const rect = bg.getBoundingClientRect();
+    const rect = background.getBoundingClientRect();
     if (rect.width <= 1 || rect.height <= 1) {
       return null;
     }
@@ -315,9 +333,7 @@ const initTabLens = () => {
       const amount = prox * liftVisual;
 
       if (amount > 0.008) {
-        const icon = tab.querySelector(
-          ":scope > .tab-stack > .tab-content > .tab-icon-stack",
-        );
+        const { icon, label } = getParts(tab);
         if (icon) {
           const iconScale = 1 + amount * 0.24;
           icon.style.transformOrigin = "center center";
@@ -325,9 +341,6 @@ const initTabLens = () => {
           nextIcons.add(icon);
         }
 
-        const label = tab.querySelector(
-          ":scope > .tab-stack > .tab-content > .tab-label-container",
-        );
         if (label) {
           const labelScale = 1 + amount * 0.09;
           label.style.transformOrigin = cachedIsRtl ? "right center" : "left center";
@@ -337,7 +350,7 @@ const initTabLens = () => {
       }
 
       if (tab === focusTab && liftVisual > 0.006) {
-        const stack = tab.querySelector(":scope > .tab-stack");
+        const { stack } = getParts(tab);
         if (stack) {
           const maxPop = vertical ? 0.036 : 0.028;
           const stackScale = 1 + liftVisual * maxPop;

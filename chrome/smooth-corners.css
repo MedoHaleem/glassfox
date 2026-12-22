@@ -25,6 +25,8 @@
   .nova-glass-hover-pill,
   .nova-glass-capsule,
   .urlbar:not([in-page]) > :is(.urlbar-background, .urlbar-input-container),
+  .nova-glass-glow,
+  .nova-glass-rim,
   .urlbarView-background,
   .urlbarView-row,
   .browserContainer > findbar,

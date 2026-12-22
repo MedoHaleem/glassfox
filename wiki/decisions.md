@@ -86,3 +86,29 @@ All decisions below were recorded on `2026-11-26` on branch `nova-glass` (`nova-
 - **Name and repository**: On `2026-12-22` the project was renamed GlassFox and published at `https://github.com/MedoHaleem/glassfox`. The `user.glass.*` prefs, `nova_glass_*` script names, and `NOVA-GLASS` markers in `user.js` were kept, because renaming them would break profiles that already had the theme.
 - **History**: The public repository started from a single snapshot commit. The earlier `nova-glass` history, which includes the full FoxOne history, stayed local.
 - **Profile lookup**: `scripts/sync-profile.mjs` stopped hardcoding a profile. It uses `--profile`, then the gitignored `.glassfox-profile`, then `installs.ini` when that lists only one existing profile. With several it stops and lists them instead of guessing.
+
+## 9. Moving Glass on Its Own Layer (`2026-12-22`)
+
+- **Goal**: The profile owner asked for three times the performance and half the VRAM with the same look. The working tree on top of `glassfox@c586479` was measured against that commit and against Firefox without the theme, in throwaway profiles on Firefox `163.0` (build `20261221090540`) with `nova-sun@mozilla.org` and the frosted preset, on an RTX 4090 at 4K, `150%` scaling, and `160 Hz`.
+- **Cause**: A `backdrop-filter` puts everything under it in one WebRender slice. The pointer light and the hover pill were painted next to the blur of the open address bar, so each pointer move rendered and blurred the whole window again.
+- **Stage**: `nova_glass_specular.uc.mjs` `1.4.0` and `nova_glass_hover_pill.uc.mjs` `1.2.0` put moving glass in a `.nova-glass-stage`, a scrollable box, because WebRender gives scrolled content compositor tiles of its own. The address bar, its results, and menus use one. The spot moves by `transform` instead of a repainted gradient.
+- **Results, in GPU megacycles per second (busy time times clock)**:
+
+  | Scene | No theme | Before | After |
+  | --- | --- | --- | --- |
+  | Pointer over open results | `2.5` | `193` | `35` |
+  | Pointer over the closed address bar | `0.2` | `50` | `23` |
+  | Pointer over tabs | `10.5` | `54` | `45` |
+  | Switching tabs | `0.5` | `58` | `66` (noise) |
+  | Page scrolling behind open results | `38` | `216` | `222` |
+  | Page scrolling behind the find bar | `23` | `64` | `69` (noise) |
+
+  The closed bar, tab, and tab switch rows are means of three `3s` runs, whose no-theme figures come from two shorter runs. The others are means of two `1.5s` runs.
+- **VRAM**: With the pointer moving over the results, the GPU process settled at `254` to `270 MB` within `6s`, against `308 MB` before and `231 MB` without the theme. At rest, while scrolling, switching tabs, or with the find bar open it did not change. Open results with a still pointer took about `10 MB` more, for the polygon clip below.
+- **Not reached**: Only the pointer over open results passed three times and half. A page that moves behind a blur has to be blurred again each frame, and blur radius, blur type, and corner shape made little difference. The tab lens keeps about `48 MB` for its own filter, which visibly brightens the titles and icons it passes over, so it stayed.
+- **Seam clip**: Once the stage had its own tiles, WebRender also applied Firefox's `inset()` clip at the seam to what the blur reads, and up to `40` of `255` levels changed under the input in the clear preset. The same clip written as `polygon()` does not do that.
+- **Input half**: On bare Mica without a theme tint, the input half's blur has nothing beneath it and was dropped. It stayed for themes such as `nova-sun`.
+- **Tabs stay off the stage**: It saved nothing there, and over an opaque window background the tab titles switched from ClearType to grayscale.
+- **Tab lens `1.1.1`**: Tab parts are looked up once per tab. With `60` tabs the script's share of main thread samples during switching went from `3.7%` to `1.9%`.
+- **Verification status (`2026-12-22`)**: Captures before and after were compared for tabs, address bar, results, menus, find bar, and new tab, in dark and light mode and the frosted, default, and clear presets (not every combination), plus vertical tabs with capsules in dark mode. Tabs, menus at rest, and new tab were identical, menu rows differed by at most `2` levels, and the pointer spot by at most `7`, apart from two single pixels in the capsules run (up to `23`). With the pointer in the panel's bottom corner, a one-pixel line along the edge differed by up to `32`, because the old repeating gradient left it unlit and lit the opposite edge instead. `scripts/check.mjs` passed and `scripts/test-scripts.mjs` passed `33` of `33`.
+  - **Not covered**: Split View, tab group labels, Second Sidebar, other GPUs, and other scaling factors. The change was synced to the default-beta profile at the profile owner's request, before it had been seen running there.

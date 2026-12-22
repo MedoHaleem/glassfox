@@ -20,6 +20,7 @@ Review-time judgement rules for CSS, scripts, and profile integration.
 ## 3. Windows 11 Mica/Acrylic & Backdrop Root Harmony
 
 - Reserve `backdrop-filter` for single-layer floating overlays (`.urlbar[popover-open]`, findbar, link preview, dialogs, `about:newtab` tiles/search); never stack nested `backdrop-filter` containers or place `opacity < 1` / `transform` / `filter` ancestors that create Backdrop Root ("Empty Blur") isolation.
+- Put glass that follows the pointer or moves on its own over a `backdrop-filter` surface in a `.nova-glass-stage`, never in that surface's own background: any repaint next to a blur blurs the whole window again (measured in `163.0` on `2026-12-22`). Do not use a stage in the tab strip, where it gains nothing and can cost tab titles their ClearType antialiasing.
 - Preserve native Windows 11 DWM Mica/Acrylic `menupopup` delegation inside `@media (-moz-windows-mica-popups)` while styling non-Mica `menupopup` and `panel` surfaces through their `--panel-*` tokens.
 - Treat `firefox-second-sidebar` (`#sb2-*`) surfaces as first-class chrome surfaces aligned with native Mica/Acrylic window rules.
 

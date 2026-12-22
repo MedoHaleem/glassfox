@@ -185,6 +185,7 @@
 /* Recompute dynamic sheen & bevel locally wherever pointer specular updates custom properties */
 :root,
 :host,
+.nova-glass-rim,
 [data-glass-specular] {
   --glass-sheen: radial-gradient(
     95% 75% at
@@ -236,8 +237,6 @@
   .nova-glass-capsule,
   .tab-group-label,
   .tab-group-overflow-count,
-  .urlbar-background,
-  .urlbarView-background,
   findbar,
   #sb2-main[overlay="true"],
   #sb2-main .sb2-main-button > .toolbarbutton-badge-stack,

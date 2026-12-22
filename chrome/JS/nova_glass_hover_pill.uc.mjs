@@ -2,7 +2,7 @@
 // @name            Nova Liquid Glass Hover Pill
 // @description     Glides one glass highlight between hovered tabs, URL bar results, and menu panel rows, instead of lighting each one separately.
 // @author          nova-glass
-// @version         1.1.0
+// @version         1.2.0
 // @include         main
 // ==/UserScript==
 
@@ -154,11 +154,29 @@ const getHighlightRect = (item) => {
   return width > 1 && height > 1 ? { left, top, width, height } : null;
 };
 
+// Moving glass is drawn in a stage: a scrollable box, which WebRender gives compositor tiles
+// of its own. Moving something in it repaints nothing underneath, above all no blur. Shared
+// with nova_glass_specular.uc.mjs.
+const getStage = (host) => {
+  let stage = host.querySelector(":scope > .nova-glass-stage");
+  if (!stage) {
+    stage = document.createElement("div");
+    stage.className = "nova-glass-stage";
+    stage.setAttribute("aria-hidden", "true");
+    stage.tabIndex = -1;
+    host.append(stage);
+  }
+  return stage;
+};
+
 const createPill = (host) => {
+  // Not for tabs: nothing is blurred behind them, and in a window with an opaque background
+  // the tab titles above a stage can lose their ClearType antialiasing
+  const stage = host.id === "tabbrowser-tabs" ? null : getStage(host);
   const el = document.createElement("div");
   el.className = "nova-glass-hover-pill";
   el.setAttribute("aria-hidden", "true");
-  host.append(el);
+  (stage ?? host).append(el);
   host.setAttribute(ATTR_HOST, "");
 
   const fadeSpring =
@@ -337,6 +355,9 @@ const createPill = (host) => {
       host.removeEventListener("animationstart", onAnimation);
       host.removeAttribute(ATTR_HOST);
       el.remove();
+      if (stage && !stage.firstElementChild) {
+        stage.remove();
+      }
     },
   };
 };
