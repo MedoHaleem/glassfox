@@ -1,0 +1,292 @@
+/* Nova Liquid Glass — Revamped Nova Sidebar & firefox-second-sidebar (#sb2-*) (Firefox 162.0) */
+
+/* ============================================================================
+ * 1. Revamped Firefox Nova Sidebar (#sidebar-main, #sidebar-container, #sidebar-box)
+ * ============================================================================ */
+
+#sidebar-main {
+  --sidebar-background-color: var(--glass-scrim-overlay) !important;
+  --sidebar-border-color: var(--glass-hairline) !important;
+  --button-background-color-hover: var(--glass-scrim-surface) !important;
+  --button-background-color-active: var(--glass-scrim-active) !important;
+  background-color: var(--glass-chrome-bg) !important;
+  border-inline-end: 1px solid var(--glass-hairline) !important;
+}
+
+#sidebar-main[sidebar-positionend] {
+  border-inline-end: none !important;
+  border-inline-start: 1px solid var(--glass-hairline) !important;
+}
+
+#sidebar-box {
+  --sidebar-background-color: var(--glass-scrim-overlay) !important;
+  --sidebar-border-color: var(--glass-hairline) !important;
+  --sidebar-box-start-start-radius: var(--glass-radius-shell) !important;
+  --sidebar-box-start-end-radius: var(--glass-radius-shell) !important;
+  background-color: var(--glass-scrim-overlay) !important;
+  border-color: var(--glass-hairline) !important;
+  border-start-start-radius: var(--sidebar-box-start-start-radius, var(--glass-radius-shell)) !important;
+  border-start-end-radius: var(--sidebar-box-start-end-radius, var(--glass-radius-shell)) !important;
+  border-end-start-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+  overflow: clip !important;
+}
+
+/* Launcher hidden: the outer corner meets the window edge, so keep it square as Firefox does */
+#sidebar-container[hidden] ~ #sidebar-box:not([sidebar-positionend]) {
+  --sidebar-box-start-start-radius: 0px !important;
+}
+
+#sidebar-container[hidden] ~ #sidebar-box[sidebar-positionend] {
+  --sidebar-box-start-end-radius: 0px !important;
+}
+
+/* Avoid double-scrimming when #sidebar-box already paints --glass-scrim-overlay */
+#sidebar {
+  background-color: transparent !important;
+}
+
+#sidebar-panel-header {
+  background-color: transparent !important;
+  border-block-end: 1px solid var(--glass-hairline) !important;
+}
+
+:root:is([inDOMFullscreen], [fullscreenNavToolboxHidden]) #sidebar-box {
+  --sidebar-box-start-start-radius: 0 !important;
+  --sidebar-box-start-end-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+}
+
+/* Single-layer frosted overlay for expand-on-hover (never animate backdrop-filter) */
+:root[sidebar-expand-on-hover] #sidebar-container[sidebar-launcher-expanded] {
+  --sidebar-launcher-border: 1px solid var(--glass-hairline);
+  background-color: var(--glass-scrim-overlay) !important;
+  background-image: var(--glass-sheen) !important;
+  background-size: auto !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  border-radius: var(--glass-radius-shell) !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+  overflow: clip !important;
+}
+
+:root[sidebar-expand-on-hover] #sidebar-container[sidebar-launcher-expanded] #sidebar-main {
+  background-color: transparent !important;
+  border-inline: none !important;
+}
+
+#sidebar-launcher-splitter {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* ============================================================================
+ * 2. firefox-second-sidebar (#sb2-*) Integration
+ * ============================================================================ */
+
+/* Fix global-shared.css :root[lwtheme] toolbar { color-scheme: light } when
+   ATBC or dark lwthemes set [lwtheme-brighttext] without tagging #sb2-* toolbars */
+#sb2-main,
+#sb2-box,
+#sb2-toolbar {
+  color-scheme: inherit !important;
+}
+
+:root[lwtheme][lwtheme-brighttext] :is(#sb2-main, #sb2-box, #sb2-toolbar) {
+  color-scheme: dark !important;
+}
+
+:root[lwtheme]:not([lwtheme-brighttext]) :is(#sb2-main, #sb2-box, #sb2-toolbar) {
+  color-scheme: light !important;
+}
+
+#sb2-main {
+  padding-block-start: var(--space-small, 6px) !important;
+}
+
+#sb2-main:not([overlay="true"]) {
+  background-color: var(--glass-chrome-bg) !important;
+  border: none !important;
+}
+
+#sb2-main[overlay="true"] {
+  background-color: var(--glass-scrim-overlay) !important;
+  background-image: var(--glass-sheen-circle) !important;
+  background-size: auto !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  border: 1px solid var(--glass-hairline) !important;
+  border-radius: var(--glass-radius-shell) !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+}
+
+/* Second Sidebar rail buttons & active web-panel pill (ZERO backdrop-filter) */
+#sb2-main .sb2-main-button > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  border: 1px solid transparent !important;
+  border-radius: var(--glass-radius-control) !important;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #sb2-main .sb2-main-button > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+    transition:
+      background-color 120ms ease,
+      box-shadow 120ms ease,
+      scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+  }
+
+  #sb2-main
+    .sb2-main-button:not([disabled]):hover:active
+    > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+    --glass-spring-ease: var(--glass-press-ease);
+    --glass-spring-duration: var(--glass-press-duration);
+    scale: var(--glass-press-scale) !important;
+  }
+}
+
+#sb2-main
+  .sb2-main-button:not([disabled]):hover
+  > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-surface) padding-box !important;
+  box-shadow: var(--glass-shadow-control) !important;
+}
+
+#sb2-main .sb2-main-web-panel-button[open] > .toolbarbutton-badge-stack,
+#sb2-main
+  .sb2-main-button:not([disabled]):is(:hover:active, [open])
+  > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-active) padding-box !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--glass-radius-pill) !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+}
+
+#sb2-main .sb2-main-button .sb2-notification-badge {
+  top: calc(-1 * var(--toolbarbutton-inner-padding, var(--toolbarbutton-padding-inner)) + 2px) !important;
+  right: calc(-1 * var(--toolbarbutton-inner-padding, var(--toolbarbutton-padding-inner)) + 2px) !important;
+  background-color: var(--glass-badge-bg) !important;
+  box-shadow: var(--glass-shadow-control) !important;
+  color: var(--glass-badge-text) !important;
+}
+
+#sb2-main .sb2-main-button .sb2-sound-icon {
+  top: calc(var(--toolbarbutton-inner-padding, var(--toolbarbutton-padding-inner)) - 2px) !important;
+  right: calc(-1 * var(--toolbarbutton-inner-padding, var(--toolbarbutton-padding-inner)) + 2px) !important;
+  background-color: var(--glass-scrim-overlay) !important;
+  box-shadow: var(--glass-shadow-control) !important;
+  color: var(--toolbar-text-color, currentColor) !important;
+  fill: currentColor !important;
+}
+
+#sb2-main .sb2-notification-badge span {
+  color: inherit !important;
+}
+
+@media (forced-colors: active) {
+  #sb2-main .sb2-notification-badge,
+  #sb2-main .sb2-sound-icon {
+    border: 1px solid CanvasText !important;
+  }
+
+  #sb2-main .sb2-sound-icon {
+    color: SelectedItemText !important;
+  }
+}
+
+/* Second Sidebar panel container (#sb2-box) & header toolbar (#sb2-toolbar) */
+#sb2-box {
+  --sidebar-background-color: var(--glass-scrim-overlay) !important;
+  --sidebar-border-color: var(--glass-hairline) !important;
+  --sb2-nova-border-color: var(--glass-hairline) !important;
+  --sb2-nova-radius: var(--glass-radius-shell);
+  background-color: var(--glass-scrim-overlay) !important;
+}
+
+#sb2-box[pinned="false"] {
+  --sb2-box-top-left-radius: var(--glass-radius-shell) !important;
+  --sb2-box-top-right-radius: var(--glass-radius-shell) !important;
+  --sb2-box-bottom-right-radius: var(--glass-radius-shell) !important;
+  --sb2-box-bottom-left-radius: var(--glass-radius-shell) !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  border-color: var(--glass-hairline) !important;
+  border-radius: var(--glass-radius-shell) !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+}
+
+#sb2-box[pinned="true"] {
+  --sb2-box-top-left-radius: var(--glass-radius-shell) !important;
+  --sb2-box-top-right-radius: var(--glass-radius-shell) !important;
+  border-color: var(--glass-hairline) !important;
+  box-shadow: inset 0 1px 0 0 var(--glass-rim-top) !important;
+}
+
+#sb2-box #sb2-toolbar {
+  background-color: transparent !important;
+  background-image: var(--glass-sheen-circle) !important;
+  border-block-end: 1px solid var(--glass-hairline) !important;
+}
+
+#sb2-geometry-hint {
+  background-color: var(--glass-scrim-overlay) !important;
+  border-color: var(--glass-hairline) !important;
+  border-radius: var(--glass-radius-control) !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+}
+
+/* Opaque readable canvas backing for embedded #sb2-* web panel viewports */
+.sb2-web-panels-browser,
+.sb2-web-panels-browser .web-panel,
+:root.sb2-webpanels-window .web-panel,
+:root.sb2-webpanels-window #browser {
+  background-color: var(--glass-scrim-web-panel) !important;
+}
+
+/* Second Sidebar splitter, popups, and tooltips */
+#sb2-splitter {
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: var(--glass-radius-control) !important;
+}
+
+#sb2-splitter:hover {
+  background-color: var(--focus-outline-color) !important;
+}
+
+.sb2-popup {
+  -moz-window-shadow: none !important;
+  --panel-background-color: var(--glass-scrim-overlay) !important;
+  --panel-border-color: var(--glass-hairline) !important;
+  --panel-border-radius: var(--glass-radius-shell) !important;
+  --panel-box-shadow: var(--glass-shadow-floating) !important;
+}
+
+.sb2-popup .sb2-popup-set-body {
+  background-color: var(--glass-scrim-surface) !important;
+  border-color: var(--glass-hairline) !important;
+  border-radius: var(--glass-radius-pill) !important;
+}
+
+.sb2-popup .sb2-popup-discard-confirmation-card {
+  background-color: var(--glass-scrim-overlay) !important;
+  border-color: var(--glass-hairline) !important;
+  border-radius: var(--glass-radius-shell) !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+}
+
+#sb2-web-panel-tooltip.sb2-tooltip {
+  appearance: none !important;
+  -moz-window-shadow: none !important;
+  background-color: var(--glass-scrim-overlay) !important;
+  background-image: var(--glass-sheen) !important;
+  border: 1px solid var(--glass-hairline) !important;
+  border-radius: var(--glass-radius-pill) !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+}

@@ -1,0 +1,72 @@
+{
+  "rules": {
+    "at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "-moz-document",
+          "starting-style",
+          "position-try"
+        ]
+      }
+    ],
+    "property-no-unknown": [
+      true,
+      {
+        "ignoreProperties": [
+          "/^-moz-/",
+          "anchor-name",
+          "position-anchor",
+          "position-area",
+          "position-try-fallbacks",
+          "position-visibility"
+        ]
+      }
+    ],
+    "function-no-unknown": [
+      true,
+      {
+        "ignoreFunctions": [
+          "light-dark",
+          "anchor",
+          "anchor-size",
+          "-moz-win-accentcolor"
+        ]
+      }
+    ],
+    "media-feature-name-no-unknown": [
+      true,
+      {
+        "ignoreMediaFeatureNames": [
+          "/^-moz-/",
+          "prefers-reduced-transparency"
+        ]
+      }
+    ],
+    "selector-pseudo-element-no-unknown": [
+      true,
+      {
+        "ignorePseudoElements": [
+          "part",
+          "/^-moz-/"
+        ]
+      }
+    ],
+    "selector-pseudo-class-no-unknown": [
+      true,
+      {
+        "ignorePseudoClasses": [
+          "/^-moz-/",
+          "popover-open"
+        ]
+      }
+    ],
+    "no-descending-specificity": null,
+    "custom-property-pattern": null,
+    "selector-id-pattern": null,
+    "selector-class-pattern": null,
+    "alpha-value-notation": null,
+    "color-function-notation": null,
+    "media-feature-range-notation": null
+  }
+}

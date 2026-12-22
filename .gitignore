@@ -1,0 +1,14 @@
+# Local agent scratch, spec, and ticket tracker
+.scratch/
+
+# Local dev tooling & packages
+tools/
+node_modules/
+
+# OS cruft
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Firefox profile path used by scripts/sync-profile.mjs on this computer
+.glassfox-profile

@@ -1,0 +1,281 @@
+/* Nova Liquid Glass — Internal about: Pages Entry Point (Firefox 162.0) */
+
+@import url("glass-tokens.css");
+@import url("smooth-corners.css");
+
+/* Firefox's own page styles beat plain user-sheet rules, so the new tab and private
+ * browsing rules below need !important to apply at all. */
+
+/* ==========================================================================
+ * 1. Nova New Tab & Home Page (about:newtab, about:home)
+ * ========================================================================== */
+@-moz-document url("about:newtab"), url("about:home") {
+  :root,
+  body,
+  .nova-enabled,
+  :root.lightWallpaper,
+  :root.darkWallpaper {
+    --newtab-background-color-secondary: var(--glass-scrim-surface) !important;
+    --newtab-background-card: var(--glass-scrim-surface) !important;
+    --card-background-color: var(--glass-scrim-surface) !important;
+    --newtab-button-background: var(--glass-scrim-surface) !important;
+    --newtab-button-hover-background: var(--glass-scrim-surface-hover) !important;
+    --newtab-overlay-color: var(--glass-scrim-overlay) !important;
+  }
+
+  /* Keep search-wrapper and inner-wrapper non-isolating so child surfaces do
+   * not hit a nested Backdrop Root ("Empty Blur"). */
+  .nova-enabled .search-wrapper,
+  .nova-enabled .search-inner-wrapper {
+    background-color: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  .nova-enabled .search-wrapper content-search-handoff-ui {
+    --content-search-handoff-ui-background-color: var(--glass-scrim-surface) !important;
+    --content-search-handoff-ui-border-radius: var(--glass-radius-shell) !important;
+    --content-search-handoff-ui-unfocused-border-color: var(--glass-hairline) !important;
+  }
+
+  /* Single-layer blur when moz-urlbar / handoff sits directly over wallpaper */
+  .nova-outer-wrapper:not(.search-has-own-row, .stuck-search) .nova-enabled moz-urlbar,
+  .nova-outer-wrapper:not(.search-has-own-row, .stuck-search)
+    .nova-enabled
+    .search-wrapper
+    content-search-handoff-ui {
+    background-color: var(--glass-scrim-surface) !important;
+    background-image: var(--glass-sheen) !important;
+    backdrop-filter: var(--glass-blur-overlay) !important;
+    border-radius: var(--glass-radius-shell) !important;
+    box-shadow: var(--glass-shadow-pill) !important;
+  }
+
+  /* Anchor-positioned search card behind moz-urlbar in search-has-own-row mode:
+   * blur only on ::after (sibling stacking layer), never stacked on moz-urlbar. */
+  .nova-outer-wrapper.search-has-own-row:not(.stuck-search)::after {
+    background-color: var(--glass-scrim-surface) !important;
+    background-image: var(--glass-sheen) !important;
+    backdrop-filter: var(--glass-blur-overlay) !important;
+    border-radius: var(--glass-radius-shell) !important;
+    box-shadow: var(--glass-shadow-pill) !important;
+  }
+
+  .nova-outer-wrapper.search-has-own-row:not(.stuck-search) .nova-enabled moz-urlbar {
+    backdrop-filter: none !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+
+  /* Sticky scrolled search header: blur only on ::before bar, keep urlbar crisp */
+  @media (height > 700px) {
+    .nova-outer-wrapper.stuck-search::before {
+      background-color: var(--glass-scrim-overlay) !important;
+      background-image: var(--glass-sheen) !important;
+      backdrop-filter: var(--glass-blur-overlay) !important;
+      border-block-end-color: var(--glass-hairline) !important;
+    }
+
+    .nova-outer-wrapper.stuck-search .nova-enabled moz-urlbar,
+    .nova-outer-wrapper.stuck-search .nova-enabled .search-wrapper content-search-handoff-ui {
+      background-color: var(--glass-scrim-surface) !important;
+      background-image: var(--glass-sheen) !important;
+      backdrop-filter: none !important;
+      border-radius: var(--glass-radius-shell) !important;
+      box-shadow: var(--glass-shadow-pill) !important;
+    }
+  }
+
+  /* Top-site tiles: single-layer glass, inset hairline rim, clean hover elevation */
+  .nova-enabled .top-site-outer .tile {
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease !important;
+  }
+
+  .nova-enabled
+    .top-sites-list:not(.dnd-active)
+    .top-site-outer:is(
+      .active,
+      :has(.top-site-inner:hover),
+      :has(.top-site-inner :focus-visible)
+    )
+    .tile,
+  .nova-enabled .top-site-outer:hover .tile {
+    background-color: var(--glass-scrim-surface-hover) !important;
+    background-image: var(--glass-sheen) !important;
+    box-shadow: var(--glass-shadow-floating) !important;
+  }
+
+  .nova-enabled .weather-widget:hover,
+  .nova-enabled .weather-widget:focus-within {
+    background-color: var(--glass-scrim-surface-hover) !important;
+    background-image: var(--glass-sheen) !important;
+    border-color: transparent !important;
+    box-shadow: var(--glass-shadow-pill) !important;
+  }
+
+  /* Story cards: keep grid wrapper non-isolating, blur individual .ds-card */
+  .nova-enabled :is(.ds-section-wrapper, .ds-card-grid) {
+    backdrop-filter: none !important;
+  }
+
+  .nova-enabled :is(.ds-card-grid, .ds-section-wrapper) .ds-card:not(.placeholder) {
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease !important;
+  }
+
+  .nova-enabled :is(.ds-card-grid, .ds-section-wrapper) .ds-card:not(.placeholder):hover {
+    background-color: var(--glass-scrim-surface-hover) !important;
+    background-image: var(--glass-sheen) !important;
+    box-shadow: var(--glass-shadow-floating) !important;
+  }
+
+  .nova-enabled .ds-card-grid .ds-card:not(.placeholder) img,
+  .nova-enabled .ds-card-grid .ds-card:not(.placeholder) .placeholder-image {
+    border-radius: var(--glass-radius-shell) var(--glass-radius-shell) 0 0 !important;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nova-enabled .top-site-outer .tile {
+      transition:
+        background-color 150ms ease,
+        box-shadow 150ms ease,
+        scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+    }
+
+    .nova-enabled .top-site-outer .tile:active {
+      --glass-spring-ease: var(--glass-press-ease);
+      --glass-spring-duration: var(--glass-press-duration);
+      scale: var(--glass-press-scale-wide) !important;
+    }
+
+    .nova-enabled :is(.ds-card-grid, .ds-section-wrapper) .ds-card:not(.placeholder) {
+      transition:
+        background-color 150ms ease,
+        box-shadow 150ms ease,
+        scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+    }
+
+    .nova-enabled :is(.ds-card-grid, .ds-section-wrapper) .ds-card:not(.placeholder):active {
+      --glass-spring-ease: var(--glass-press-ease);
+      --glass-spring-duration: var(--glass-press-duration);
+      scale: var(--glass-press-scale-large) !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nova-enabled .top-site-outer .tile,
+    .nova-enabled :is(.ds-card-grid, .ds-section-wrapper) .ds-card:not(.placeholder) {
+      transition: none !important;
+    }
+  }
+}
+
+/* ==========================================================================
+ * 2. Private Browsing (about:privatebrowsing)
+ * ========================================================================== */
+@-moz-document url("about:privatebrowsing") {
+  html:not(.ublock0-epicker),
+  html:not(.ublock0-epicker) body {
+    background-size: cover !important;
+    background-repeat: no-repeat !important;
+    background-position: center top !important;
+  }
+
+  @media not (forced-colors: active) {
+    html.private content-search-handoff-ui {
+      --content-search-handoff-ui-background-color: var(--glass-scrim-surface) !important;
+      --content-search-handoff-ui-border-radius: var(--glass-radius-shell) !important;
+      --content-search-handoff-ui-unfocused-border-color: var(--glass-hairline) !important;
+      background-color: var(--glass-scrim-surface) !important;
+      background-image: var(--glass-sheen) !important;
+      backdrop-filter: var(--glass-blur-overlay) !important;
+      border-radius: var(--glass-radius-shell) !important;
+      box-shadow: var(--glass-shadow-pill) !important;
+    }
+
+    html.private .info-border {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
+    /* Firefox leaves this notice unboxed with no padding; the glass card needs some */
+    html.private .info {
+      padding: 12px 16px !important;
+    }
+  }
+}
+
+/* Shared single-layer frosted glass card surface (tiles, weather, stories, private info) */
+@-moz-document url("about:newtab"), url("about:home"), url("about:privatebrowsing") {
+  @media not (forced-colors: active) {
+    .nova-enabled .top-site-outer .tile,
+    .nova-enabled .weather-widget,
+    .nova-enabled :is(.ds-card-grid, .ds-section-wrapper) .ds-card:not(.placeholder),
+    html.private .info {
+      background-color: var(--glass-scrim-surface) !important;
+      background-image: var(--glass-sheen) !important;
+      backdrop-filter: var(--glass-blur-overlay) !important;
+      border: none !important;
+      border-radius: var(--glass-radius-shell) !important;
+      box-shadow: var(--glass-shadow-pill) !important;
+    }
+  }
+}
+
+/* ==========================================================================
+ * 3. Redesigned Settings, Add-ons & Firefox View
+ * ========================================================================== */
+@-moz-document url-prefix("about:preferences"),
+  url-prefix("about:settings"),
+  url-prefix("about:addons"),
+  url-prefix("about:firefoxview") {
+  :root {
+    --card-border-radius: var(--glass-radius-shell) !important;
+    --card-background-color: var(--glass-scrim-surface) !important;
+    --card-border: 1px solid var(--glass-hairline) !important;
+    --card-box-shadow: var(--glass-shadow-pill) !important;
+    --newtab-background-color-secondary: var(--glass-scrim-surface) !important;
+    --fxview-background-color-secondary: var(--glass-scrim-surface) !important;
+  }
+
+  @media not (forced-colors: active) {
+    :root {
+      --page-nav-button-background-color: var(--glass-scrim-surface) !important;
+      --page-nav-button-background-color-hover: var(--glass-scrim-surface-hover) !important;
+      --page-nav-button-background-color-active: var(--glass-scrim-active) !important;
+      --page-nav-button-border-color: var(--glass-hairline) !important;
+    }
+  }
+
+  moz-card,
+  article.moz-card {
+    background-color: var(--glass-scrim-surface);
+    background-image: var(--glass-sheen);
+    border-radius: var(--glass-radius-shell);
+    box-shadow: var(--glass-shadow-pill);
+  }
+
+  /* Omit backdrop-filter & outer border on overflow-clipped scrolling addon cards */
+  .addon.card {
+    background-color: var(--glass-scrim-surface);
+    background-image: var(--glass-sheen);
+    border: none !important;
+    border-radius: var(--glass-radius-shell);
+    box-shadow: var(--glass-shadow-pill);
+  }
+}
+
+/* ==========================================================================
+ * 4. Dark-Mode Blank Surface (Anti-White-Flash)
+ * ========================================================================== */
+@-moz-document url("about:blank") {
+  @media (prefers-color-scheme: dark) and (not (forced-colors: active)) {
+    :root,
+    body {
+      color-scheme: dark;
+      background-color: var(--glass-scrim-web-panel) !important;
+    }
+  }
+}

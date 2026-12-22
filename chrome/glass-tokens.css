@@ -1,0 +1,453 @@
+/* Nova Liquid Glass — Shared Material Token System (Firefox 162.0)
+ * Applies uniformly across browser chrome (userChrome.css) and about: content (userContent.css).
+ * Uses literal px optical geometry to prevent Chrome (~11-12px) vs Content (16px) rem drift.
+ */
+
+:root,
+:host {
+  /* Concentric literal px geometry */
+  --glass-radius-shell: 14px;
+  --glass-radius-pill: 10px;
+  --glass-radius-control: 8px;
+
+  /* Pointer-drivable specular light direction & focus (static overhead defaults) */
+  --glass-light-angle: 162deg;
+  --glass-specular-x: 50%;
+  --glass-specular-y: 0%;
+  /* 0 at rest, 1 under the pointer; eased by nova_glass_specular.uc.mjs */
+  --glass-specular-glow: 0;
+
+  /* Press springs sampled as CSS linear() from unzoid/liquid-glass motion/press.ts.
+   * Release (resting transition): response 0.4s, damping ratio 0.375. */
+  --glass-spring-ease: linear(
+    0,
+    0.05 3%,
+    0.221 6.8%,
+    0.925 17.8%,
+    1.133 22.3%,
+    1.25 26.8%,
+    1.279 31.8%,
+    1.203 38.5%,
+    0.977 51.7%,
+    0.922 60.5%,
+    1.022 90.8%,
+    1
+  );
+  --glass-spring-duration: 700ms;
+
+  /* Press-in (swapped over --glass-spring-* while :active): response 0.262s, ratio 0.625 */
+  --glass-press-ease: linear(
+    0,
+    0.051 4.5%,
+    0.244 11%,
+    0.722 24.5%,
+    0.925 32.8%,
+    1.042 41.5%,
+    1.081 52.8%,
+    0.995 96.3%,
+    1
+  );
+  --glass-press-duration: 320ms;
+
+  /* Opening springs: response 0.26s, ratio 0.72 for large surfaces; 0.2s / 0.7 for panels,
+   * which take no clicks until the motion ends. Both pass 1 by about 4%. */
+  --glass-open-ease: linear(
+    0,
+    0.023 2.8%,
+    0.102 6.3%,
+    0.297 12%,
+    0.608 20.8%,
+    0.778 26.8%,
+    0.895 32.5%,
+    0.978 39%,
+    1.026 46.8%,
+    1.037 58.3%,
+    1 96.8%,
+    1
+  );
+  --glass-open-duration: 340ms;
+  --glass-panel-ease: linear(
+    0,
+    0.023 2.8%,
+    0.102 6.3%,
+    0.288 11.8%,
+    0.612 20.8%,
+    0.785 26.8%,
+    0.905 32.5%,
+    0.987 38.8%,
+    1.034 46.3%,
+    1.044 57.3%,
+    1 93%,
+    1
+  );
+  --glass-panel-duration: 260ms;
+
+  /* Glass swells under a press. The library adds 16px to the long side, which is far too
+   * much for 28-32px chrome controls, so growth is capped by how wide the surface is. */
+  --glass-press-scale: 1.1;
+  --glass-press-scale-wide: 1.04;
+  --glass-press-scale-large: 1.02;
+
+  /* Liquid Glass default blur & Frosted preset blur */
+  --glass-blur-overlay: blur(8px) saturate(160%);
+  --glass-blur-heavy: blur(20px) saturate(145%);
+
+  /* Active [lwtheme] tint strength blended over Windows 11 Mica/Acrylic */
+  --glass-theme-tint: 22%;
+
+  /* Adaptive Light/Dark Scrim Tints */
+  --glass-chrome-bg: light-dark(rgb(250 251 255 / 0.34), rgb(18 20 28 / 0.36));
+  --glass-scrim-surface: light-dark(rgb(255 255 255 / 0.44), rgb(34 38 50 / 0.38));
+  --glass-scrim-surface-hover: light-dark(rgb(255 255 255 / 0.62), rgb(48 54 70 / 0.50));
+  --glass-scrim-active: light-dark(rgb(255 255 255 / 0.72), rgb(62 68 88 / 0.58));
+  --glass-scrim-overlay: light-dark(rgb(248 250 255 / 0.68), rgb(22 24 34 / 0.66));
+  /* Dialogs sit on a dimmed page and the link preview is small text on any page color, so both
+   * need more tint than --glass-scrim-overlay to stay readable, above all in the clear preset */
+  --glass-scrim-dense: light-dark(rgb(248 250 255 / 0.86), rgb(22 24 34 / 0.78));
+  /* Over a page area that clashes with the theme the tint gets denser, over a matching one
+   * thinner. Derived, so every preset adapts from its own tint. */
+  --glass-scrim-denser: rgb(from var(--glass-scrim-overlay) r g b / calc(alpha + 0.1));
+  --glass-scrim-thinner: rgb(from var(--glass-scrim-overlay) r g b / calc(alpha - 0.14));
+  --glass-scrim-adapted: var(--glass-scrim-overlay);
+  /* Opaque backing matching Fx 162.0 --background-color-canvas for embedded #sb2-* web panels */
+  --glass-scrim-web-panel: light-dark(#f7f6fb, #131215);
+  --glass-badge-bg: light-dark(rgb(118 78 221 / 0.92), rgb(138 99 246 / 0.92));
+  --glass-badge-text: #ffffff;
+
+  /* Tinted Liquid Glass tokens for Tab Groups (paired with Fx 162.0 --tab-group-background-color) */
+  --glass-group-base: light-dark(rgb(255 255 255 / 0.66), rgb(20 22 28 / 0.6));
+  --glass-group-base-hover: light-dark(rgb(255 255 255 / 0.76), rgb(30 34 44 / 0.68));
+  --glass-group-tint: 30%;
+  --glass-group-tint-hover: 42%;
+  --glass-group-glow: 32%;
+  --glass-group-text: light-dark(#161822, #ffffff);
+
+  /* Pure-CSS Dual Opposing Specular Rim Lighting (replaces Gecko-blocked SVG refraction) */
+  --glass-rim-top: light-dark(rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.48));
+  --glass-rim-bottom: light-dark(rgb(255 255 255 / 0.60), rgb(255 255 255 / 0.24));
+  --glass-hairline: light-dark(rgb(255 255 255 / 0.60), rgb(255 255 255 / 0.18));
+  --glass-outer-hairline: light-dark(rgb(15 20 35 / 0.12), rgb(0 0 0 / 0.52));
+  --glass-sheen-color: light-dark(rgb(255 255 255 / 0.56), rgb(255 255 255 / 0.28));
+  /* Both ends of the light axis are lit alike, so the rim repeats every half turn */
+  --glass-rim-light: color-mix(in srgb, var(--glass-rim-top), var(--glass-rim-bottom));
+  --glass-bevel-mid-light: light-dark(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.06));
+  --glass-bevel-mid-dark: light-dark(rgb(18 24 40 / 0.08), rgb(0 0 0 / 0.24));
+
+  --glass-shadow-control:
+    inset 0 1px 0 0 var(--glass-rim-top),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    inset 0 0 0 1px var(--glass-hairline);
+
+  --glass-shadow-pill:
+    inset 0 1px 0 0 var(--glass-rim-top),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    inset 0 0 0 1px var(--glass-hairline),
+    0 0 0 1px var(--glass-outer-hairline),
+    0 2px 8px -2px light-dark(rgb(15 20 35 / 0.14), rgb(0 0 0 / 0.42));
+
+  --glass-shadow-floating:
+    inset 0 1px 0 0 var(--glass-rim-top),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    inset 0 0 0 1px var(--glass-hairline),
+    0 0 0 1px var(--glass-outer-hairline),
+    0 12px 32px -6px light-dark(rgb(15 20 35 / 0.22), rgb(0 0 0 / 0.58)),
+    0 2px 8px -2px light-dark(rgb(15 20 35 / 0.1), rgb(0 0 0 / 0.36));
+
+  /* Floating Tab-Bar Magnifying Lens (moerat.dev GlassTabBar-inspired) */
+  --glass-lens-angle: 162deg;
+  --glass-lens-x: 50%;
+  --glass-lens-y: 12%;
+  --glass-lens-bg: light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08));
+  --glass-lens-rim-top: light-dark(rgb(255 255 255 / 0.98), rgb(255 255 255 / 0.78));
+  --glass-lens-rim-bottom: light-dark(rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.44));
+  --glass-lens-chroma-a: light-dark(rgb(120 212 255 / 0.48), rgb(105 205 255 / 0.34));
+  --glass-lens-chroma-b: light-dark(rgb(218 158 255 / 0.38), rgb(202 145 255 / 0.28));
+  --glass-lens-sheen: light-dark(rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.24));
+  --glass-lens-backdrop: brightness(1.1) contrast(1.06) saturate(165%);
+  --glass-shadow-lens:
+    inset 0 1.5px 1px 0 var(--glass-lens-rim-top),
+    inset 0 -1.5px 1px 0 var(--glass-lens-rim-bottom),
+    inset 0 0 10px 0 light-dark(rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.14)),
+    0 0 0 1px light-dark(rgb(15 20 35 / 0.12), rgb(0 0 0 / 0.46)),
+    0 10px 26px -6px light-dark(rgb(15 24 45 / 0.24), rgb(0 0 0 / 0.6)),
+    0 2px 8px -2px light-dark(rgb(15 24 45 / 0.14), rgb(0 0 0 / 0.38));
+
+  /* Synchronize verified Firefox 162.0 Nova radius tokens */
+  --border-radius-small: var(--glass-radius-control) !important;
+  --border-radius-medium: var(--glass-radius-pill) !important;
+  --border-radius-large: var(--glass-radius-shell) !important;
+  --tab-border-radius: var(--glass-radius-pill) !important;
+  --toolbarbutton-border-radius: var(--glass-radius-control) !important;
+  --panel-border-radius: var(--glass-radius-shell) !important;
+  --popup-border-radius: var(--glass-radius-shell) !important;
+}
+
+/* Recompute dynamic sheen & bevel locally wherever pointer specular updates custom properties */
+:root,
+:host,
+[data-glass-specular] {
+  --glass-sheen: radial-gradient(
+    95% 75% at
+      calc(50% + (var(--glass-specular-x) - 50%) * var(--glass-specular-glow))
+      calc(var(--glass-specular-y) * var(--glass-specular-glow)),
+    var(--glass-sheen-color) 0%,
+    transparent 62%
+  );
+  /* Two opposing highlights falling off with the cube of the angle to the light, as in
+   * unzoid/liquid-glass lighting.glsl: 51% strength at a tenth of the way in, 22% at a
+   * fifth, and the darkest hairline on the flanks. Must stay symmetric: the pointer
+   * script turns the light the short way round, which can end half a turn away. */
+  --glass-bevel-gradient: linear-gradient(
+    var(--glass-light-angle),
+    var(--glass-rim-light) 0%,
+    color-mix(in srgb, var(--glass-rim-light) 51%, transparent) 10%,
+    color-mix(in srgb, var(--glass-rim-light) 22%, transparent) 20%,
+    var(--glass-bevel-mid-light) 32%,
+    var(--glass-bevel-mid-dark) 50%,
+    var(--glass-bevel-mid-light) 68%,
+    color-mix(in srgb, var(--glass-rim-light) 22%, transparent) 80%,
+    color-mix(in srgb, var(--glass-rim-light) 51%, transparent) 90%,
+    var(--glass-rim-light) 100%
+  );
+}
+
+:root,
+:host,
+:where(
+  .tab-background,
+  .nova-glass-hover-pill,
+  .nova-glass-capsule,
+  .tab-group-label,
+  .tab-group-overflow-count,
+  .urlbar-background,
+  .urlbarView-background,
+  findbar,
+  #sb2-main[overlay="true"],
+  #sb2-main .sb2-main-button > .toolbarbutton-badge-stack,
+  #sb2-main .sb2-main-button > .toolbarbutton-icon,
+  #sb2-toolbar
+) {
+  --glass-sheen-circle: none;
+}
+
+:where(
+  .tab-background,
+  .nova-glass-hover-pill,
+  .nova-glass-capsule,
+  .tab-group-label,
+  .tab-group-overflow-count,
+  .urlbar-background,
+  .urlbarView-background,
+  findbar,
+  #sb2-main[overlay="true"],
+  #sb2-main .sb2-main-button > .toolbarbutton-badge-stack,
+  #sb2-main .sb2-main-button > .toolbarbutton-icon,
+  #sb2-toolbar
+)[data-glass-specular] {
+  --glass-spot-color: color-mix(
+    in srgb,
+    var(--glass-sheen-color) calc(var(--glass-specular-glow) * 100%),
+    transparent
+  );
+  --glass-sheen-circle: radial-gradient(
+    32px circle at var(--glass-specular-x) var(--glass-specular-y),
+    var(--glass-spot-color) 0%,
+    color-mix(in srgb, var(--glass-spot-color) 32%, transparent) 45%,
+    transparent 82%
+  );
+}
+
+/* Compact Density Token Adaptation */
+@media not (forced-colors: active) {
+  :root[uidensity="compact"] {
+    --glass-radius-control: 6px;
+    --toolbarbutton-border-radius: 6px !important;
+  }
+}
+
+/* Live Pref Toggle: Clear Liquid Glass Preset */
+@media -moz-pref("user.glass.clear-preset") {
+  :root,
+  :host {
+    --glass-blur-overlay: blur(4px) saturate(215%) contrast(1.06);
+    --glass-theme-tint: 8%;
+    --glass-chrome-bg: light-dark(rgb(252 253 255 / 0.16), rgb(14 16 24 / 0.18));
+    --glass-scrim-surface: light-dark(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.08));
+    --glass-scrim-surface-hover: light-dark(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0.16));
+    --glass-scrim-active: light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.20));
+    --glass-scrim-overlay: light-dark(rgb(248 250 255 / 0.38), rgb(18 20 30 / 0.40));
+    --glass-scrim-dense: light-dark(rgb(248 250 255 / 0.74), rgb(18 20 30 / 0.66));
+    --glass-rim-top: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.72));
+    --glass-rim-bottom: light-dark(rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.38));
+    --glass-hairline: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.28));
+    --glass-outer-hairline: light-dark(rgb(10 16 30 / 0.18), rgb(0 0 0 / 0.65));
+    --glass-sheen-color: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.36));
+    --glass-group-base: light-dark(rgb(255 255 255 / 0.30), rgb(18 20 28 / 0.28));
+    --glass-group-base-hover: light-dark(rgb(255 255 255 / 0.44), rgb(28 32 42 / 0.38));
+    --glass-group-glow: 44%;
+    --glass-lens-bg: light-dark(rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.05));
+    --glass-lens-sheen: light-dark(rgb(255 255 255 / 0.58), rgb(255 255 255 / 0.30));
+    --glass-lens-backdrop: brightness(1.13) contrast(1.08) saturate(185%);
+  }
+}
+
+/* Live Pref Toggle: Matte Frosted Glass Preset */
+@media -moz-pref("user.glass.frosted-preset") {
+  :root,
+  :host {
+    --glass-blur-overlay: var(--glass-blur-heavy);
+    --glass-theme-tint: 52%;
+    --glass-chrome-bg: light-dark(rgb(246 248 254 / 0.62), rgb(22 24 34 / 0.66));
+    --glass-scrim-surface: light-dark(rgb(255 255 255 / 0.68), rgb(38 42 56 / 0.68));
+    --glass-scrim-surface-hover: light-dark(rgb(255 255 255 / 0.76), rgb(52 58 76 / 0.72));
+    --glass-scrim-active: light-dark(rgb(255 255 255 / 0.84), rgb(64 70 92 / 0.76));
+    --glass-scrim-overlay: light-dark(rgb(248 250 255 / 0.84), rgb(24 26 36 / 0.84));
+    --glass-scrim-dense: light-dark(rgb(248 250 255 / 0.9), rgb(24 26 36 / 0.86));
+    --glass-sheen-color: light-dark(rgb(255 255 255 / 0.50), rgb(255 255 255 / 0.24));
+    --glass-group-base: light-dark(rgb(255 255 255 / 0.76), rgb(26 28 38 / 0.74));
+    --glass-group-base-hover: light-dark(rgb(255 255 255 / 0.84), rgb(36 40 52 / 0.8));
+    --glass-group-tint: 26%;
+    --glass-group-tint-hover: 36%;
+    --glass-group-glow: 18%;
+    --glass-lens-bg: light-dark(rgb(255 255 255 / 0.20), rgb(255 255 255 / 0.11));
+    --glass-lens-backdrop: blur(0.6px) brightness(1.08) contrast(1.05) saturate(160%);
+  }
+}
+
+/* Live Pref Toggle: Disable CSS backdrop-filter Blur */
+@media -moz-pref("user.glass.no-blur") {
+  :root,
+  :host {
+    --glass-blur-overlay: none;
+    --glass-blur-heavy: none;
+    --glass-lens-backdrop: none;
+    --glass-scrim-overlay: light-dark(rgb(246 247 251 / 0.94), rgb(24 26 34 / 0.94));
+    --glass-scrim-dense: light-dark(rgb(246 247 251 / 0.94), rgb(24 26 34 / 0.94));
+  }
+}
+
+/* Live Pref Toggle: Disable Pointer-Tracking Specular Rim Lighting */
+@media not -moz-pref("user.glass.specular-pointer") {
+  :root,
+  :host,
+  [data-glass-specular] {
+    --glass-light-angle: 162deg !important;
+    --glass-specular-x: 50% !important;
+    --glass-specular-y: 0% !important;
+    --glass-sheen-circle: none !important;
+  }
+}
+
+/* Accessibility: Reduced Motion Spring Disable */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :host {
+    --glass-spring-ease: ease !important;
+    --glass-spring-duration: 0ms !important;
+    --glass-press-ease: ease !important;
+    --glass-press-duration: 0ms !important;
+  }
+}
+
+/* Accessibility & Tier 0 Solid Guards (must override transparent Mica and presets) */
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  -moz-pref("user.glass.solid-mode") {
+  :root,
+  :host,
+  [data-glass-specular] {
+    --glass-theme-tint: 100% !important;
+    --glass-blur-overlay: none !important;
+    --glass-blur-heavy: none !important;
+    --glass-chrome-bg: light-dark(#eef0f6, #1b1d26) !important;
+    --glass-scrim-surface: light-dark(#ffffff, #282c38) !important;
+    --glass-scrim-surface-hover: light-dark(#f2f4fa, #343948) !important;
+    --glass-scrim-active: light-dark(#ffffff, #3d4354) !important;
+    --glass-scrim-overlay: light-dark(#f6f7fb, #1e202a) !important;
+    --glass-scrim-dense: light-dark(#f6f7fb, #1e202a) !important;
+    --glass-badge-bg: light-dark(#5b35c7, #8a63f6) !important;
+    --glass-badge-text: #ffffff !important;
+    --glass-group-base: light-dark(#ffffff, #232632) !important;
+    --glass-group-base-hover: light-dark(#f2f4fa, #2f3444) !important;
+    --glass-group-tint: 34% !important;
+    --glass-group-tint-hover: 44% !important;
+    --glass-group-glow: 0% !important;
+    --glass-group-text: light-dark(#12141c, #ffffff) !important;
+    --glass-light-angle: 162deg !important;
+    --glass-specular-x: 50% !important;
+    --glass-specular-y: 0% !important;
+    --glass-rim-top: transparent !important;
+    --glass-rim-bottom: transparent !important;
+    --glass-hairline: light-dark(rgb(20 24 38 / 0.22), rgb(255 255 255 / 0.22)) !important;
+    --glass-outer-hairline: transparent !important;
+    --glass-sheen-color: transparent !important;
+    --glass-bevel-mid-light: transparent !important;
+    --glass-bevel-mid-dark: transparent !important;
+    --glass-sheen: none !important;
+    --glass-sheen-circle: none !important;
+    --glass-bevel-gradient: none !important;
+    --glass-shadow-control: inset 0 0 0 1px var(--glass-hairline) !important;
+    --glass-shadow-pill: inset 0 0 0 1px var(--glass-hairline) !important;
+    --glass-shadow-floating:
+      inset 0 0 0 1px var(--glass-hairline),
+      0 8px 24px -4px light-dark(rgb(15 20 35 / 0.18), rgb(0 0 0 / 0.55)) !important;
+    --glass-lens-bg: transparent !important;
+    --glass-lens-rim-top: transparent !important;
+    --glass-lens-rim-bottom: transparent !important;
+    --glass-lens-chroma-a: transparent !important;
+    --glass-lens-chroma-b: transparent !important;
+    --glass-lens-sheen: transparent !important;
+    --glass-lens-backdrop: none !important;
+    --glass-shadow-lens: none !important;
+  }
+}
+
+/* High-Contrast Forced Colors Guard (must be last) */
+@media (forced-colors: active) {
+  :root,
+  :host,
+  [data-glass-specular] {
+    --glass-theme-tint: 100% !important;
+    --glass-blur-overlay: none !important;
+    --glass-blur-heavy: none !important;
+    --glass-chrome-bg: Canvas !important;
+    --glass-scrim-surface: ButtonFace !important;
+    --glass-scrim-surface-hover: SelectedItem !important;
+    --glass-scrim-active: SelectedItem !important;
+    --glass-scrim-overlay: Canvas !important;
+    --glass-scrim-dense: Canvas !important;
+    --glass-scrim-web-panel: Canvas !important;
+    --glass-badge-bg: SelectedItem !important;
+    --glass-badge-text: SelectedItemText !important;
+    --glass-group-base: ButtonFace !important;
+    --glass-group-base-hover: SelectedItem !important;
+    --glass-group-tint: 0% !important;
+    --glass-group-tint-hover: 0% !important;
+    --glass-group-glow: 0% !important;
+    --glass-group-text: ButtonText !important;
+    --glass-light-angle: 162deg !important;
+    --glass-specular-x: 50% !important;
+    --glass-specular-y: 0% !important;
+    --glass-rim-top: transparent !important;
+    --glass-rim-bottom: transparent !important;
+    --glass-hairline: CanvasText !important;
+    --glass-outer-hairline: transparent !important;
+    --glass-sheen-color: transparent !important;
+    --glass-bevel-mid-light: transparent !important;
+    --glass-bevel-mid-dark: transparent !important;
+    --glass-sheen: none !important;
+    --glass-sheen-circle: none !important;
+    --glass-bevel-gradient: none !important;
+    --glass-shadow-control: none !important;
+    --glass-shadow-pill: inset 0 0 0 1px CanvasText !important;
+    --glass-shadow-floating: inset 0 0 0 1px CanvasText !important;
+    --glass-lens-bg: transparent !important;
+    --glass-lens-rim-top: transparent !important;
+    --glass-lens-rim-bottom: transparent !important;
+    --glass-lens-chroma-a: transparent !important;
+    --glass-lens-chroma-b: transparent !important;
+    --glass-lens-sheen: transparent !important;
+    --glass-lens-backdrop: none !important;
+    --glass-shadow-lens: none !important;
+  }
+}

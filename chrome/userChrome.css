@@ -1,0 +1,7 @@
+/* Nova Liquid Glass for Firefox 162.0 (Windows 11) — Entry Stylesheet */
+@import url("glass-tokens.css");
+@import url("os-backdrop.css");
+@import url("tabs-and-chrome.css");
+@import url("overlays-and-popups.css");
+@import url("sidebars.css");
+@import url("smooth-corners.css");

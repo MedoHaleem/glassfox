@@ -1,0 +1,47 @@
+/* Nova Liquid Glass — Windows 11 Mica / Acrylic Shell Backdrop (Firefox 162.0)
+ * Strictly gated on @media (-moz-windows-mica) so non-Mica systems never paint black toolbars.
+ *
+ * Verified in Fx 162.0 chrome/browser/skin/classic/browser/browser.css:
+ * :root[customtitlebar]:not([lwtheme], [builtintheme]) under @media (-moz-windows-mica)
+ * and @media -moz-pref("widget.windows.mica.toplevel-backdrop", 2) sets
+ * background-color: light-dark(var(--color-white-alpha-60), var(--color-black-alpha-60))
+ * plus --toolbar-background-color: light-dark(var(--color-white-alpha-60), var(--color-white-alpha-20)).
+ * We override :root[customtitlebar]:not([lwtheme], [builtintheme]) with var(--glass-chrome-bg)
+ * so Acrylic (toplevel-backdrop = 2) does not double-scrim under our glass layers.
+ */
+
+@media (-moz-windows-mica) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
+  :root,
+  :host {
+    --glass-chrome-bg: transparent;
+  }
+
+  /* Let active [lwtheme] (e.g. nova-sun@mozilla.org) tint Mica/Acrylic instead
+   * of painting an opaque frame color over the Windows 11 DWM backdrop. */
+  :root[customtitlebar] body {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  :root[customtitlebar][lwtheme] body {
+    background-color: color-mix(
+      in srgb,
+      var(--toolbox-background-color, transparent) var(--glass-theme-tint),
+      transparent
+    ) !important;
+    background-image: none !important;
+  }
+}
+
+@media (-moz-windows-mica) {
+  :root[customtitlebar],
+  #main-window,
+  #navigator-toolbox,
+  #sidebar-main {
+    background-color: var(--glass-chrome-bg) !important;
+  }
+
+  #navigator-toolbox :is(#TabsToolbar, #nav-bar, #PersonalToolbar, #notifications-toolbar) {
+    background-color: transparent !important;
+  }
+}

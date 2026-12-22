@@ -1,0 +1,537 @@
+/* Nova Liquid Glass — Popover URL Bar, Floating Findbar & Popups (Firefox 162.0) */
+
+/* ============================================================================
+ * 1. URL Bar (Resting Specular Pill & Popover WebRender Blur)
+ * ============================================================================ */
+
+.urlbar:not([in-page]) {
+  --urlbar-background-color: var(--glass-scrim-surface);
+  --urlbar-background-color-focus: var(--glass-scrim-overlay);
+  /* Firefox sets this on .urlbar itself, so a user sheet only wins with !important */
+  --urlbar-background-border-radius: var(--glass-radius-pill) !important;
+  /* Ensure joint clip-path & overlap accommodate the 38px bottom shadow extent (> 32px blur) */
+  --urlbar-joint-background-overlap: 40px;
+  --urlbar-joint-background-shadow-margin: 40px;
+  --urlbarview-separator-color: var(--glass-hairline);
+}
+
+.urlbar:not([in-page]) > .urlbar-background {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-surface) padding-box !important;
+  border-radius: var(--glass-radius-pill) !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease !important;
+}
+
+/* The input and its focus ring keep the pill's corners when the bar opens */
+.urlbar:not([in-page]) > .urlbar-input-container {
+  border-radius: var(--glass-radius-pill) !important;
+}
+
+@media not (forced-colors: active) {
+  .urlbar:not([in-page], [focused], [popover-open]) > .urlbar-background {
+    border-color: transparent !important;
+  }
+}
+
+.urlbar:not([in-page], [popover-open]):hover > .urlbar-background {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-surface-hover) padding-box !important;
+}
+
+.urlbar:not([in-page])[focused]:not([popover-open]) > .urlbar-background {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-active) padding-box !important;
+}
+
+/* Open Popover URL bar: single-layer WebRender blur across the input half and
+ * anchor-positioned results view without nested Backdrop Roots or seam clipping. */
+.urlbar:not([in-page])[popover-open],
+.urlbar:not([in-page]) > .urlbarView:popover-open {
+  --urlbar-joint-background-overlap: 40px;
+}
+
+.urlbar:not([in-page])[popover-open] > .urlbar-background {
+  /* Full shorthand: longhands would keep the resting rule's border-area clip,
+   * which paints the scrim only in the 1px border. */
+  background:
+    var(--glass-sheen-circle) border-box,
+    var(--glass-scrim-adapted) border-box !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  border-start-start-radius: var(--urlbar-background-border-top-radius-open) !important;
+  border-start-end-radius: var(--urlbar-background-border-top-radius-open) !important;
+  border-end-start-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+}
+
+.urlbar:not([in-page]) > .urlbarView:popover-open {
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+}
+
+.urlbar:not([in-page]) > .urlbarView:popover-open > .urlbarView-background {
+  background-color: var(--glass-scrim-adapted) !important;
+  /* Fixed-size spot, as on the input: --glass-sheen scales with the panel and floods it */
+  background-image: var(--glass-sheen-circle) !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  border-radius: var(--glass-radius-shell) !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+}
+
+/* Sliding hover pill for result rows; its base rules are in tabs-and-chrome.css, section 8.
+ * Keeps Firefox's own row shape and hover color so it matches the selected row. */
+@media -moz-pref("user.glass.hover-pill") and (prefers-reduced-motion: no-preference) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
+  .urlbar:not([in-page]) > .urlbarView > .nova-glass-hover-pill[data-active] {
+    border-radius: max(0px, var(--urlbarview-row-border-radius) - var(--urlbarview-row-gutter));
+    background:
+      var(--glass-bevel-gradient) border-box border-area,
+      var(--urlbarview-background-color-hover) padding-box;
+  }
+
+  .urlbar:not([in-page])
+    > .urlbarView[data-glass-hover-pill]
+    .urlbarView-row[row-selectable]:hover:not([selected], [menu-trigger]) {
+    background-color: transparent !important;
+  }
+}
+
+@media (not (forced-colors: active)) {
+  .urlbarView-tab-group-container,
+  .urlbarView-action[data-action^="tabgroup-"] {
+    border: 1px solid transparent !important;
+    color: var(--glass-group-text) !important;
+    background:
+      linear-gradient(
+        var(--glass-light-angle),
+        color-mix(in srgb, var(--tab-group-background-color) 48%, var(--glass-rim-light)) 0%,
+        color-mix(in srgb, var(--tab-group-background-color) 16%, transparent) 50%,
+        color-mix(in srgb, var(--tab-group-background-color) 48%, var(--glass-rim-light)) 100%
+      ) border-box border-area,
+      var(--glass-sheen) padding-box,
+      color-mix(
+        in srgb,
+        var(--tab-group-background-color) var(--glass-group-tint),
+        var(--glass-group-base)
+      ) padding-box !important;
+    box-shadow: var(--glass-shadow-control) !important;
+  }
+
+  .urlbarView-action[data-action^="tabgroup-"]:hover {
+    background:
+      linear-gradient(
+        var(--glass-light-angle),
+        color-mix(in srgb, var(--tab-group-background-color) 63%, var(--glass-rim-light)) 0%,
+        color-mix(in srgb, var(--tab-group-background-color) 28%, transparent) 50%,
+        color-mix(in srgb, var(--tab-group-background-color) 63%, var(--glass-rim-light)) 100%
+      ) border-box border-area,
+      var(--glass-sheen) padding-box,
+      color-mix(
+        in srgb,
+        var(--tab-group-background-color) var(--glass-group-tint-hover),
+        var(--glass-group-base-hover)
+      ) padding-box !important;
+  }
+}
+
+/* ============================================================================
+ * 2. Floating Frosted Findbar (.browserContainer > findbar)
+ * ============================================================================ */
+
+.browserContainer > findbar {
+  position: absolute !important;
+  grid-area: browserstack !important;
+  inset-block-start: 12px !important;
+  inset-inline-end: 16px !important;
+  inset-block-end: auto !important;
+  inset-inline-start: auto !important;
+  z-index: 10 !important;
+  /* Override toolkit xul.css `contain: inline-size`, which collapses out-of-flow
+   * shrink-to-fit width to `min-width: 1px` and clips the search controls. */
+  contain: none !important;
+  width: fit-content !important;
+  max-width: calc(100% - 32px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 6px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--glass-radius-shell) !important;
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-overlay) padding-box !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  box-shadow: var(--glass-shadow-floating) !important;
+  transition-property: opacity, visibility !important;
+}
+
+.browserContainer > findbar[hidden] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  margin-bottom: 0 !important;
+}
+
+.browserContainer > findbar > .findbar-container {
+  min-width: 0 !important;
+  margin-inline-start: 0 !important;
+  padding-inline-start: 0 !important;
+}
+
+.browserContainer > findbar > .close-icon.findbar-closebutton {
+  margin-inline-end: 0 !important;
+}
+
+@media (forced-colors: active) {
+  .browserContainer > findbar {
+    border: 1px solid CanvasText !important;
+  }
+}
+
+.browserContainer > findbar .findbar-textbox {
+  border: 1px solid var(--glass-hairline) !important;
+  border-radius: var(--border-radius-xlarge, 24px) !important;
+  box-shadow: inset 0 1px 0 0 var(--glass-rim-top) !important;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease !important;
+}
+
+.browserContainer > findbar .findbar-textbox:not([status="notfound"], [flash="true"]) {
+  background-color: var(--glass-scrim-surface) !important;
+}
+
+.browserContainer > findbar .findbar-textbox:focus:not([status="notfound"], [flash="true"]) {
+  background-color: var(--glass-scrim-active) !important;
+  border-color: var(--focus-outline-color) !important;
+}
+
+.browserContainer > findbar :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton) {
+  border-radius: var(--border-radius-circle, 9999px) !important;
+  border: 1px solid transparent !important;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease !important;
+}
+
+.browserContainer > findbar :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton):not([disabled]):hover {
+  background-color: var(--glass-scrim-surface) !important;
+  box-shadow: var(--glass-shadow-control) !important;
+}
+
+.browserContainer > findbar :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton):not([disabled]):hover:active {
+  background-color: var(--glass-scrim-active) !important;
+  box-shadow: var(--glass-shadow-control) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .browserContainer > findbar :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton) {
+    transition:
+      background-color 120ms ease,
+      box-shadow 120ms ease,
+      scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+  }
+
+  .browserContainer > findbar :is(.findbar-find-previous, .findbar-find-next, .close-icon.findbar-closebutton):not([disabled]):hover:active {
+    --glass-spring-ease: var(--glass-press-ease);
+    --glass-spring-duration: var(--glass-press-duration);
+    scale: var(--glass-press-scale) !important;
+  }
+}
+
+/* ============================================================================
+ * 3. Panels, Tab Preview, Unified Extensions & SmartWindow Panels
+ * ============================================================================ */
+
+/* .autoscroller draws its arrows through --panel-background-color, so leave it alone */
+:is(
+  panel:not(.autoscroller),
+  #tab-preview-panel,
+  #unified-extensions-panel,
+  #smartwindow-group-tabs-panel,
+  #smartwindow-group-tabs-flyout
+) {
+  --panel-background-color: var(--glass-scrim-overlay) !important;
+  --panel-border-color: var(--glass-hairline) !important;
+  --panel-border-radius: var(--glass-radius-shell) !important;
+  --panel-box-shadow: var(--glass-shadow-floating) !important;
+  -moz-window-shadow: none !important;
+}
+
+/* Firefox ignores ::part() in user sheets, so the sheen goes on the multiview
+ * that fills the panel (app menu, extensions, downloads, second sidebar). */
+panel > panelmultiview {
+  background-image: var(--glass-sheen) !important;
+}
+
+/* These two have no multiview. Firefox paints panels with the `background` shorthand,
+ * so the variable can carry the sheen as an extra layer. :is() lends the picker the
+ * weight of the id, which it needs to beat the rule above. */
+:is(#tab-preview-panel, panel.searchmode-switcher-panel) {
+  --panel-background-color: var(--glass-sheen), var(--glass-scrim-overlay) !important;
+}
+
+/* ============================================================================
+ * 4. Native Windows 11 DWM Mica/Acrylic Menupopup Coexistence
+ * ============================================================================ */
+
+@media (-moz-windows-mica-popups) {
+  menupopup {
+    appearance: auto;
+    -moz-default-appearance: menupopup;
+    --panel-border-color: transparent !important;
+    --panel-box-shadow-margin: 0px !important;
+    --panel-border-radius: 0px !important;
+  }
+}
+
+@media not (-moz-windows-mica-popups) {
+  menupopup {
+    --panel-background-color: var(--glass-scrim-overlay) !important;
+    --panel-border-color: var(--glass-hairline) !important;
+    --panel-border-radius: var(--glass-radius-shell) !important;
+    --panel-box-shadow: var(--glass-shadow-floating) !important;
+    -moz-window-shadow: none !important;
+  }
+}
+
+/* ============================================================================
+ * 5. Link Preview (status panel in the bottom corner)
+ * ============================================================================ */
+
+/* Firefox fades the whole panel, and an ancestor with opacity below 1 switches the label's
+ * blur off until the fade ends. Fade the label itself instead, with the same timings;
+ * Firefox still hides the panel through `visibility`. */
+#statuspanel {
+  opacity: 1 !important;
+}
+
+#statuspanel[type="overLink"] > #statuspanel-label {
+  transition: opacity 120ms ease-out;
+}
+
+#statuspanel[inactive] > #statuspanel-label {
+  opacity: 0;
+}
+
+#statuspanel[inactive][previoustype="overLink"] > #statuspanel-label {
+  transition: opacity 200ms ease-out;
+}
+
+#statuspanel-label {
+  margin: 0 8px 8px !important;
+  padding: 3px 10px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--glass-radius-pill) !important;
+  color: light-dark(#161822, #ffffff) !important;
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-scrim-dense) padding-box !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+}
+
+/* ============================================================================
+ * 6. Notification Bars
+ * ============================================================================ */
+
+/* In-flow strips with no page behind them, so tinted glass without a blur. Space them with
+ * Firefox's own margin variable: it slides bars in and out through `margin-top` and removes
+ * a closed bar when that transition ends, so an !important margin would leave it stuck.
+ * Split View keeps Firefox's edge-to-edge bar, which sits inside the rounded page card. */
+notification-message[message-bar-type="infobar"]:not(.split-view-panel *) {
+  --info-bar-margin: 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--glass-radius-pill) !important;
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--info-bar-background-color-configurable, var(--glass-scrim-surface)) padding-box !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+}
+
+/* ============================================================================
+ * 7. Dialogs (page prompts, tab dialogs and window dialogs)
+ * ============================================================================ */
+
+/* .spotlightBox dialogs fill the window and draw their own surface */
+.dialogBox:not(.spotlightBox) {
+  --dialog-border-color: transparent;
+  --dialog-box-shadow: var(--glass-shadow-floating);
+  background: var(--glass-sheen), var(--glass-scrim-dense) !important;
+  backdrop-filter: var(--glass-blur-overlay) !important;
+}
+
+/* The dialog's own document paints an opaque background over the box. Only XUL dialogs
+ * hosted inside a browser window: separate dialog windows have nothing behind them, and
+ * the HTML ones (print, spotlight) are laid out on their own background. */
+window[subdialog],
+window[subdialog] .titleIcon {
+  background-color: transparent !important;
+}
+
+@media (forced-colors: active) {
+  #statuspanel-label,
+  notification-message[message-bar-type="infobar"]:not(.split-view-panel *) {
+    border-color: CanvasText !important;
+  }
+
+  .dialogBox:not(.spotlightBox) {
+    --dialog-border-color: CanvasText;
+  }
+}
+
+/* ============================================================================
+ * 8. Sliding Hover Pill in Menu Panels (base rules: tabs-and-chrome.css, section 8)
+ * ============================================================================ */
+
+@media -moz-pref("user.glass.hover-pill") and (prefers-reduced-motion: no-preference) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
+  :is(panelview, .searchmode-switcher-panel-list)[data-glass-hover-pill] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Firefox's own row shape and hover color, so it matches the row focused by keyboard */
+  :is(panelview, .searchmode-switcher-panel-list) > .nova-glass-hover-pill[data-active] {
+    border-radius: var(--panel-menuitem-border-radius);
+    background:
+      var(--glass-bevel-gradient) border-box border-area,
+      var(--button-background-color-menu-hover) padding-box;
+  }
+
+  panelview[data-glass-hover-pill]
+    .subviewbutton:hover:not([disabled], :active, .toolbaritem-combined-buttons *) {
+    background-color: transparent !important;
+  }
+
+  .searchmode-switcher-panel-list[data-glass-hover-pill] > panel-item:hover:not([disabled], :active) {
+    /* The row's highlight is in its shadow tree and reads this variable */
+    --button-background-color-menu-hover: transparent !important;
+  }
+}
+
+/* ============================================================================
+ * 9. Opening Motion (address bar results, find bar, panels)
+ * ============================================================================ */
+
+@media -moz-pref("user.glass.open-motion") and (prefers-reduced-motion: no-preference) {
+  /* Panels: Firefox already animates them, so only retune its variables */
+  :root {
+    --panel-motion-duration-enter: var(--glass-panel-duration) !important;
+    --panel-motion-easing: var(--glass-panel-ease) !important;
+    --panel-motion-scale: 0.9 !important;
+    --panel-motion-translate-y: -8px !important;
+  }
+
+  /* No spring on the way out */
+  panel[animate="cancel"] {
+    --panel-motion-easing: var(--motion-easing-emphasized) !important;
+  }
+
+  /* Results unroll from the seam under the input. Each part animates itself: an animated
+   * parent would switch the background's blur off until the motion ends. */
+  .urlbar:not([in-page]) > .urlbarView:popover-open > .urlbarView-background {
+    transform-origin: 50% var(--urlbar-joint-background-overlap);
+    animation: nova-glass-unroll var(--glass-open-duration) var(--glass-open-ease);
+  }
+
+  .urlbar:not([in-page]) > .urlbarView:popover-open > .urlbarView-results {
+    animation: nova-glass-settle var(--glass-open-duration) var(--glass-open-ease);
+  }
+
+  /* Firefox adds [noanim] when the find bar must appear at once, such as on a tab switch */
+  .browserContainer > findbar:not([noanim]) {
+    transform-origin: 100% 0;
+    transition:
+      opacity 120ms ease,
+      visibility 0s linear,
+      background-color 200ms ease,
+      scale var(--glass-open-duration) var(--glass-open-ease),
+      translate var(--glass-open-duration) var(--glass-open-ease) !important;
+  }
+
+  /* Also with [noanim]: Firefox drops both attributes at once when it opens the bar, and the
+   * spring needs this as its starting point */
+  .browserContainer > findbar[hidden] {
+    scale: 0.9;
+    translate: 0 -12px;
+  }
+
+  .browserContainer > findbar[hidden]:not([noanim]) {
+    transition:
+      opacity 120ms ease,
+      visibility 0s linear 120ms,
+      scale 120ms ease,
+      translate 120ms ease !important;
+  }
+}
+
+@keyframes nova-glass-unroll {
+  from {
+    scale: 1 0.8;
+  }
+}
+
+@keyframes nova-glass-settle {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+/* ============================================================================
+ * 10. Glass That Adapts to the Page
+ * ============================================================================ */
+
+/* nova_glass_adaptive.uc.mjs sets [data-glass-tone] to the brightness of the page area
+ * behind each surface. It removes it in the high-contrast and solid modes. */
+@media -moz-pref("user.glass.adaptive") {
+  /* Small surfaces turn light or dark with the page. Every glass color is a light-dark()
+   * pair, so switching the scheme switches them all. */
+  :is(.browserContainer > findbar, #statuspanel-label)[data-glass-tone="light"] {
+    color-scheme: light !important;
+  }
+
+  :is(.browserContainer > findbar, #statuspanel-label)[data-glass-tone="dark"] {
+    color-scheme: dark !important;
+  }
+
+  .browserContainer > findbar[data-glass-tone] {
+    /* A Firefox theme's fixed toolbar colors would not follow */
+    --toolbar-text-color: light-dark(#161822, #ffffff);
+    --toolbarbutton-icon-fill: light-dark(#161822, #ffffff);
+    color: light-dark(#161822, #ffffff) !important;
+  }
+
+  /* The results are large and full of theme-colored text, so they keep the theme's scheme
+   * and change how much of the page shows through. Only an even, matching page gets the
+   * thinner tint. */
+  .urlbar:not([in-page])[data-glass-tone="light"] {
+    --glass-scrim-adapted: light-dark(var(--glass-scrim-thinner), var(--glass-scrim-denser));
+  }
+
+  .urlbar:not([in-page])[data-glass-tone="mostly-light"] {
+    --glass-scrim-adapted: light-dark(var(--glass-scrim-overlay), var(--glass-scrim-denser));
+  }
+
+  .urlbar:not([in-page])[data-glass-tone="dark"] {
+    --glass-scrim-adapted: light-dark(var(--glass-scrim-denser), var(--glass-scrim-thinner));
+  }
+
+  .urlbar:not([in-page])[data-glass-tone="mostly-dark"] {
+    --glass-scrim-adapted: light-dark(var(--glass-scrim-denser), var(--glass-scrim-overlay));
+  }
+
+  .urlbar:not([in-page]) > .urlbarView:popover-open > .urlbarView-background {
+    transition: background-color 140ms ease;
+  }
+}

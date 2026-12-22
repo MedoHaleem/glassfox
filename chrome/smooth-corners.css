@@ -1,0 +1,42 @@
+/* Nova Liquid Glass — Continuous (Apple-style) Corners
+ * Used by browser chrome (userChrome.css) and about: content (userContent.css).
+ *
+ * Needs `corner-shape`, which Firefox 163.0 includes but keeps behind
+ * layout.css.corner-shape.enabled (default false). Without it this whole file is skipped
+ * and every surface keeps its normal round corners.
+ */
+
+@supports (corner-shape: superellipse(1.5)) {
+  /* At the same radius this curve cuts about a quarter less off the corner than a circle,
+   * so the radii grow by about 1.35 to look equally round. */
+  :root,
+  :host {
+    --glass-radius-shell: 19px;
+    --glass-radius-pill: 14px;
+    --glass-radius-control: 11px;
+  }
+
+  :root[uidensity="compact"] {
+    --glass-radius-control: 8px;
+  }
+
+  .tabbrowser-tab .tab-background,
+  .tab-group-label,
+  .nova-glass-hover-pill,
+  .nova-glass-capsule,
+  .urlbar:not([in-page]) > :is(.urlbar-background, .urlbar-input-container),
+  .urlbarView-background,
+  .urlbarView-row,
+  .browserContainer > findbar,
+  .dialogBox:not(.spotlightBox),
+  #statuspanel-label,
+  notification-message[message-bar-type="infobar"],
+  toolbar .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+  #PersonalToolbar toolbarbutton.bookmark-item,
+  .subviewbutton,
+  /* Panels draw their surface on this slot. User sheets reach into shadow trees by
+   * attribute, although they ignore ::part(). */
+  slot[part~="content"] {
+    corner-shape: superellipse(1.5) !important;
+  }
+}

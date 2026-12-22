@@ -1,0 +1,565 @@
+/* Nova Liquid Glass — Chrome Shell, Tabs, Tab Groups, Split View & Density (Firefox 162.0) */
+
+/* ============================================================================
+ * 1. Nova Chrome Shell & Connected Content Container
+ * ============================================================================ */
+
+:root {
+  --chrome-content-separator-color: var(--glass-hairline) !important;
+}
+
+@media (not (forced-colors: active)) {
+  :root:not([lwtheme-image]) {
+    --toolbox-background-image: image(transparent) !important;
+  }
+
+  :root:not([theme-image-in-toolbox], [lwtheme-image]) body,
+  :root[theme-image-in-toolbox]:not([lwtheme-image]) #navigator-toolbox {
+    background-image: none !important;
+  }
+}
+
+#navigator-toolbox {
+  background-color: var(--glass-chrome-bg) !important;
+  border-bottom: none !important;
+}
+
+#navigator-toolbox :is(#TabsToolbar, #nav-bar, #PersonalToolbar) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+#browser {
+  background-color: var(--glass-chrome-bg) !important;
+}
+
+#tabbrowser-tabbox .browserContainer {
+  overflow: clip !important;
+}
+
+#tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
+  --content-area-start-radius: var(--glass-radius-shell) !important;
+}
+
+:root:is([inDOMFullscreen], [fullscreenNavToolboxHidden])
+  #tabbrowser-tabpanels
+  > :not(.split-view-panel)
+  .browserContainer {
+  --content-area-start-radius: 0 !important;
+}
+
+/* Prevent bright white flash before first content paint in dark mode */
+@media (-moz-content-prefers-color-scheme: dark) and (not (forced-colors: active)) {
+  #tabbrowser-tabpanels {
+    --tabpanel-background-color: #131215 !important;
+  }
+
+  #tabbrowser-tabpanels browser[type="content"] {
+    background-color: var(--glass-scrim-web-panel) !important;
+  }
+}
+
+/* ============================================================================
+ * 2. Liquid Glass Tabs (Horizontal & Vertical — ZERO backdrop-filter)
+ * ============================================================================ */
+
+:root[uidensity="compact"] {
+  --tab-min-height: 28px;
+  --tab-margin-block: 4px;
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  :root[uidensity="compact"] {
+    --tab-margin-block: 2px;
+  }
+}
+
+.tabbrowser-tab {
+  --tab-label-mask-size: 12px !important;
+}
+
+:root[uidensity="compact"] .tabbrowser-tab {
+  --tab-label-mask-size: 8px !important;
+}
+
+.tabbrowser-tab .tab-background {
+  border-radius: var(--glass-radius-pill) !important;
+  border: 1px solid transparent !important;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 150ms ease !important;
+}
+
+.tabbrowser-tab:hover:not([selected], [multiselected])
+  > .tab-stack
+  > .tab-background:not([selected], [multiselected]) {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-surface) padding-box !important;
+  box-shadow: var(--glass-shadow-control) !important;
+}
+
+/* Paint directional 1px glass bevel via border-box border-area so .tab-background
+ * stays position: static and never traps .tab-context-line. */
+.tabbrowser-tab > .tab-stack > .tab-background:is([selected], [multiselected]) {
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-active) padding-box !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+  outline: none !important;
+}
+
+/* Preserve keyboard navigation focus ring over active/selected pills */
+#tabbrowser-tabs[tablist-has-focus]
+  .tabbrowser-tab.tablist-keyboard-focus
+  > .tab-stack
+  > .tab-background {
+  outline: var(--focus-outline) !important;
+  outline-offset: var(--focus-outline-inset) !important;
+}
+
+/* ============================================================================
+ * 3. Container Indicator (.tab-context-line)
+ * ============================================================================ */
+
+.tabbrowser-tab[usercontextid] > .tab-stack > .tab-background > .tab-context-line {
+  --tab-context-line-inline-offset: 10px;
+  border-radius: 99px !important;
+}
+
+/* ============================================================================
+ * 4. Tab Groups & Split View
+ * ============================================================================ */
+
+.tab-group-label,
+.tab-group-label-hover-highlight {
+  border-radius: var(--glass-radius-pill) !important;
+}
+
+.tab-group-label {
+  box-sizing: border-box !important;
+  border: 1px solid transparent !important;
+  line-height: calc(var(--tab-group-label-size) - 2px) !important;
+  box-shadow: var(--glass-shadow-pill) !important;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease,
+    outline-color 140ms ease !important;
+}
+
+#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tab-group-label::first-letter {
+  line-height: calc(var(--tab-group-label-size) - 2px) !important;
+}
+
+@media (not (forced-colors: active)) {
+  tab-group {
+    --tab-group-line-color: color-mix(in srgb, var(--tab-group-background-color) 82%, transparent) !important;
+  }
+
+  .tab-group-line,
+  tab-group > .tab-group-label-container::after,
+  tab-group > .tab-group-overflow-count-container::after {
+    box-shadow: 0 0 6px color-mix(in srgb, var(--tab-group-background-color) var(--glass-group-glow), transparent) !important;
+  }
+
+  .tab-group-label,
+  tab-group[collapsed] > .tab-group-label-container .tab-group-label {
+    color: var(--tab-group-text-color-invert, var(--glass-group-text)) !important;
+    /* Both rim ends match, like --glass-bevel-gradient, so the light can turn freely */
+    background:
+      linear-gradient(
+        var(--glass-light-angle),
+        color-mix(in srgb, var(--tab-group-background-color) 48%, var(--glass-rim-light)) 0%,
+        color-mix(in srgb, var(--tab-group-background-color) 16%, transparent) 50%,
+        color-mix(in srgb, var(--tab-group-background-color) 48%, var(--glass-rim-light)) 100%
+      ) border-box border-area,
+      var(--glass-sheen-circle) padding-box,
+      color-mix(
+        in srgb,
+        var(--tab-group-background-color) var(--glass-group-tint),
+        var(--glass-group-base)
+      ) padding-box !important;
+    box-shadow:
+      var(--glass-shadow-pill),
+      inset 0 0 12px -4px color-mix(in srgb, var(--tab-group-background-color) var(--glass-group-glow), transparent) !important;
+    outline: none !important;
+  }
+
+  .tab-group-label:hover,
+  tab-group[collapsed] > .tab-group-label-container .tab-group-label:hover,
+  tab-group[collapsed]:not([movingtabgroup]) .tab-group-label-hover-highlight:hover .tab-group-label,
+  tab-group[previewpanelactive] .tab-group-label-hover-highlight .tab-group-label {
+    background:
+      linear-gradient(
+        var(--glass-light-angle),
+        color-mix(in srgb, var(--tab-group-background-color) 63%, var(--glass-rim-light)) 0%,
+        color-mix(in srgb, var(--tab-group-background-color) 28%, transparent) 50%,
+        color-mix(in srgb, var(--tab-group-background-color) 63%, var(--glass-rim-light)) 100%
+      ) border-box border-area,
+      var(--glass-sheen-circle) padding-box,
+      color-mix(
+        in srgb,
+        var(--tab-group-background-color) var(--glass-group-tint-hover),
+        var(--glass-group-base-hover)
+      ) padding-box !important;
+    box-shadow:
+      var(--glass-shadow-pill),
+      inset 0 0 14px -3px color-mix(in srgb, var(--tab-group-background-color) var(--glass-group-glow), transparent) !important;
+  }
+
+  tab-group[collapsed] > .tab-group-label-container .tab-group-label[dragover-groupTarget] {
+    background:
+      linear-gradient(
+        var(--glass-light-angle),
+        color-mix(in srgb, var(--tab-group-background-color) 72%, var(--glass-rim-light)) 0%,
+        color-mix(in srgb, var(--tab-group-background-color) 35%, transparent) 50%,
+        color-mix(in srgb, var(--tab-group-background-color) 72%, var(--glass-rim-light)) 100%
+      ) border-box border-area,
+      var(--glass-sheen-circle) padding-box,
+      color-mix(
+        in srgb,
+        var(--tab-group-background-color) var(--glass-group-tint-hover),
+        var(--glass-group-base-hover)
+      ) padding-box !important;
+    outline: 2px solid var(--tab-group-background-color) !important;
+    outline-offset: 0 !important;
+  }
+
+  .tab-group-overflow-count {
+    box-sizing: border-box !important;
+    border: 1px solid transparent !important;
+    line-height: calc(var(--tab-group-counter-size) - 2 * var(--space-xsmall) - 2px) !important;
+    color: var(--tab-group-text-color-invert, var(--glass-group-text)) !important;
+    background:
+      linear-gradient(
+        var(--glass-light-angle),
+        color-mix(in srgb, var(--tab-group-background-color) 48%, var(--glass-rim-light)) 0%,
+        color-mix(in srgb, var(--tab-group-background-color) 16%, transparent) 50%,
+        color-mix(in srgb, var(--tab-group-background-color) 48%, var(--glass-rim-light)) 100%
+      ) border-box border-area,
+      var(--glass-sheen-circle) padding-box,
+      color-mix(
+        in srgb,
+        var(--tab-group-background-color) var(--glass-group-tint),
+        var(--glass-group-base)
+      ) padding-box !important;
+    box-shadow: var(--glass-shadow-control) !important;
+  }
+
+  #tabbrowser-tabs[orient="vertical"][expanded]
+    tab-group[collapsed]:not([movingtabgroup])
+    .tab-group-label-hover-highlight:hover,
+  #tabbrowser-tabs[orient="vertical"][expanded]
+    tab-group[previewpanelactive]
+    .tab-group-label-hover-highlight {
+    background-color: var(--glass-scrim-surface) !important;
+  }
+
+  #tabbrowser-tabs tab-split-view-wrapper {
+    border-radius: calc(var(--glass-radius-pill) + 2px) !important;
+    background-color: var(--glass-scrim-surface) !important;
+    box-shadow: var(--glass-shadow-control) !important;
+    outline: none !important;
+  }
+
+  #tabbrowser-tabs tab-split-view-wrapper[hasactivetab] {
+    background-color: var(--glass-scrim-surface-hover) !important;
+  }
+}
+
+#tabbrowser-tabs[tablist-has-focus] .tab-group-label.tablist-keyboard-focus {
+  outline: var(--focus-outline) !important;
+  outline-offset: var(--focus-outline-offset) !important;
+}
+
+#tabbrowser-tabpanels[splitview] .split-view-panel .browserContainer {
+  border-radius: var(--glass-radius-shell) !important;
+  border: 1px solid var(--glass-hairline) !important;
+}
+
+#tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer {
+  border-color: var(--focus-outline-color) !important;
+}
+
+@media not (forced-colors: active) {
+  #tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected > .browserContainer {
+    box-shadow: var(--glass-shadow-pill) !important;
+  }
+}
+
+#tabbrowser-tabpanels[splitview] .split-view-panel.deck-selected::after {
+  border-radius: var(--glass-radius-shell) !important;
+}
+
+:root[uidensity="compact"] #tabbrowser-tabpanels[splitview] .split-view-panel.split-view-panel-active {
+  margin: 2px;
+}
+
+:root[uidensity="compact"] #tabbrowser-tabpanels[splitview] .split-view-splitter {
+  width: 2px;
+}
+
+/* ============================================================================
+ * 5. Toolbar, Bookmark, AI Window & SmartWindow Controls (NO backdrop-filter)
+ * ============================================================================ */
+
+toolbar .toolbarbutton-1 > .toolbarbutton-icon,
+toolbar .toolbarbutton-1 > .toolbarbutton-text,
+toolbar .toolbarbutton-1 > .toolbarbutton-badge-stack,
+#PersonalToolbar toolbarbutton.bookmark-item:not(.subviewbutton),
+#ai-window-toggle,
+#ai-window-toggle > .toolbarbutton-badge-stack,
+#smartwindow-group-tabs-button,
+#smartwindow-group-tabs-button > .toolbarbutton-icon {
+  border-radius: var(--glass-radius-control) !important;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease !important;
+}
+
+toolbar .toolbarbutton-1:not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+#PersonalToolbar toolbarbutton.bookmark-item:not(.subviewbutton, [disabled], [open]):hover,
+#ai-window-toggle:not([disabled]):hover > .toolbarbutton-badge-stack,
+#smartwindow-group-tabs-button:not([disabled]):hover > .toolbarbutton-icon {
+  background-color: var(--glass-scrim-surface) !important;
+  box-shadow: var(--glass-shadow-control) !important;
+}
+
+toolbar
+  .toolbarbutton-1:not([disabled]):is(:hover:active, [open], [checked])
+  > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+#PersonalToolbar toolbarbutton.bookmark-item:not(.subviewbutton, [disabled]):is(:hover:active, [open="true"]),
+#ai-window-toggle:not([disabled]):is(:hover:active, [open="true"], [checked]) > .toolbarbutton-badge-stack,
+#smartwindow-group-tabs-button:not([disabled]):is(:hover:active, [aria-expanded="true"], [open])
+  > .toolbarbutton-icon {
+  background-color: var(--glass-scrim-active) !important;
+  box-shadow: var(--glass-shadow-control) !important;
+}
+
+@media (not (forced-colors: active)) {
+  #ai-window-toggle[cui-areatype="toolbar"]:not([overflowedItem], :hover, [open="true"])
+    > .toolbarbutton-badge-stack::before {
+    border-color: var(--glass-hairline) !important;
+  }
+}
+
+/* ============================================================================
+ * 6. Tactile Spring Press Motion (CSS linear() physics)
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Target .tab-stack (never .tab-background) and skip while dragging tabs.
+   * :active rules only swap the --glass-spring-* values, so each surface keeps one
+   * transition list and springs back on the softer release curve. */
+  #tabbrowser-tabs:not([movingtab]) .tabbrowser-tab:not([disabled]) > .tab-stack {
+    transition: scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+  }
+
+  /* A tab carried by the moving lens is scaled inline by nova_glass_tab_lens.uc.mjs */
+  #tabbrowser-tabs:not([movingtab])
+    .tabbrowser-tab:not([disabled], [data-glass-lens-pop]):active
+    > .tab-stack {
+    --glass-spring-ease: var(--glass-press-ease);
+    --glass-spring-duration: var(--glass-press-duration);
+    scale: var(--glass-press-scale-large) !important;
+  }
+
+  /* With the lens on, the selected tab's press motion is the lens lifting. Without this,
+   * a tab still held after the lens lands would grow a second time. */
+  @media -moz-pref("user.glass.tab-lens") and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
+    #tabbrowser-tabs:not([movingtab])
+      .tabbrowser-tab[selected]:not([disabled], [data-glass-lens-pop]):active
+      > .tab-stack {
+      scale: 1 !important;
+    }
+  }
+
+  .tab-group-label {
+    transition:
+      background-color 140ms ease,
+      box-shadow 140ms ease,
+      outline-color 140ms ease,
+      scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+  }
+
+  .tab-group-label:active {
+    --glass-spring-ease: var(--glass-press-ease);
+    --glass-spring-duration: var(--glass-press-duration);
+    scale: var(--glass-press-scale-wide) !important;
+  }
+
+  toolbar .toolbarbutton-1 > .toolbarbutton-icon,
+  toolbar .toolbarbutton-1 > .toolbarbutton-text,
+  toolbar .toolbarbutton-1 > .toolbarbutton-badge-stack,
+  #PersonalToolbar toolbarbutton.bookmark-item:not(.subviewbutton),
+  #ai-window-toggle,
+  #ai-window-toggle > .toolbarbutton-badge-stack,
+  #smartwindow-group-tabs-button,
+  #smartwindow-group-tabs-button > .toolbarbutton-icon {
+    transition:
+      background-color 120ms ease,
+      box-shadow 120ms ease,
+      scale var(--glass-spring-duration) var(--glass-spring-ease) !important;
+  }
+
+  toolbar
+    .toolbarbutton-1:not([disabled]):hover:active
+    > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack),
+  #PersonalToolbar toolbarbutton.bookmark-item:not(.subviewbutton, [disabled]):hover:active,
+  #ai-window-toggle:not([disabled]):hover:active > .toolbarbutton-badge-stack,
+  #smartwindow-group-tabs-button:not([disabled]):hover:active > .toolbarbutton-icon {
+    --glass-spring-ease: var(--glass-press-ease);
+    --glass-spring-duration: var(--glass-press-duration);
+    scale: var(--glass-press-scale) !important;
+  }
+
+  /* Text-bearing surfaces are wide: the same ratio would push into their neighbours */
+  toolbar .toolbarbutton-1:not([disabled]):hover:active > .toolbarbutton-text,
+  #PersonalToolbar toolbarbutton.bookmark-item:not(.subviewbutton, [disabled]):hover:active {
+    scale: var(--glass-press-scale-wide) !important;
+  }
+}
+
+/* ============================================================================
+ * 7. Moving Liquid Glass Tab Lens (moerat.dev GlassTabBar hybrid)
+ * ============================================================================ */
+
+.nova-glass-tab-lens {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  box-sizing: border-box;
+  pointer-events: none;
+  contain: layout style;
+  border-radius: 9999px;
+  transform-origin: center center;
+}
+
+@media -moz-pref("user.glass.tab-lens") and (prefers-reduced-motion: no-preference) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
+  .nova-glass-tab-lens[data-active] {
+    display: block;
+    border: 1.5px solid transparent;
+    background:
+      linear-gradient(
+        var(--glass-lens-angle),
+        var(--glass-lens-rim-top) 0%,
+        var(--glass-lens-chroma-a) 22%,
+        transparent 48%,
+        var(--glass-lens-chroma-b) 78%,
+        var(--glass-lens-rim-bottom) 100%
+      ) border-box border-area,
+      radial-gradient(
+        80% 72% at var(--glass-lens-x) var(--glass-lens-y),
+        var(--glass-lens-sheen) 0%,
+        transparent 68%
+      ) padding-box,
+      var(--glass-lens-bg) padding-box;
+    backdrop-filter: var(--glass-lens-backdrop);
+    box-shadow: var(--glass-shadow-lens);
+    will-change: transform, width, height, opacity;
+  }
+
+  .tabbrowser-tab[data-glass-lens-handoff] > .tab-stack > .tab-background[selected] {
+    opacity: 0.28 !important;
+  }
+
+  #tabbrowser-tabs:not([movingtab]) .tabbrowser-tab[data-glass-lens-pop] > .tab-stack {
+    transition: none !important;
+  }
+}
+
+/* ============================================================================
+ * 8. Sliding Hover Pill (URL bar results: overlays-and-popups.css)
+ * ============================================================================ */
+
+.nova-glass-hover-pill {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* Behind the items and the selected tab's own pill, but above the container's background */
+  z-index: -1;
+  box-sizing: border-box;
+  pointer-events: none;
+  contain: layout style;
+}
+
+/* nova_glass_hover_pill.uc.mjs sets [data-glass-hover-pill] on a container it has given a
+ * pill. Without it, or outside this query, each item keeps its own hover highlight. */
+@media -moz-pref("user.glass.hover-pill") and (prefers-reduced-motion: no-preference) and (not (prefers-reduced-transparency: reduce)) and (not (prefers-contrast: more)) and (not (forced-colors: active)) and (not -moz-pref("user.glass.solid-mode")) {
+  #tabbrowser-tabs[data-glass-hover-pill] {
+    /* Keeps the pill's z-index: -1 from dropping behind the toolbar background */
+    isolation: isolate;
+  }
+
+  .nova-glass-hover-pill[data-active] {
+    display: block;
+    border: 1px solid transparent;
+    border-radius: var(--glass-radius-pill);
+    background:
+      var(--glass-bevel-gradient) border-box border-area,
+      var(--glass-sheen-circle) padding-box,
+      var(--glass-scrim-surface) padding-box;
+    box-shadow: var(--glass-shadow-control);
+    will-change: transform, opacity;
+  }
+
+  #tabbrowser-tabs[data-glass-hover-pill]:not([movingtab])
+    .tabbrowser-tab:hover:not([selected], [multiselected], tab-split-view-wrapper *)
+    > .tab-stack
+    > .tab-background {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ============================================================================
+ * 9. Toolbar Capsules (navigation toolbar)
+ * ============================================================================ */
+
+/* nova_glass_toolbar_capsules.uc.mjs places one of these behind each run of neighbouring
+ * buttons and sets [data-glass-capsules] on the toolbar. */
+.nova-glass-capsule {
+  position: absolute;
+  z-index: -1;
+  box-sizing: border-box;
+  pointer-events: none;
+  contain: layout style;
+  border: 1px solid transparent;
+  border-radius: var(--glass-radius-pill);
+  background:
+    var(--glass-bevel-gradient) border-box border-area,
+    var(--glass-sheen-circle) padding-box,
+    var(--glass-scrim-surface) padding-box;
+  box-shadow: var(--glass-shadow-pill);
+}
+
+@media -moz-pref("user.glass.toolbar-capsules") {
+  #nav-bar[data-glass-capsules] {
+    /* Keeps the capsules' z-index: -1 from dropping behind the toolbar */
+    isolation: isolate;
+  }
+
+  /* Inside a capsule a button lights up a step in from the edge, so the two rims never
+   * touch. The border takes its 2px from the padding, so no button changes size. */
+  #nav-bar[data-glass-capsules]
+    .toolbarbutton-1
+    > :is(.toolbarbutton-icon, .toolbarbutton-text, .toolbarbutton-badge-stack) {
+    padding: calc(var(--toolbarbutton-padding-inner) - 2px) !important;
+    border: 2px solid transparent !important;
+    border-radius: var(--glass-radius-pill) !important;
+    background-clip: padding-box !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .nova-glass-capsule {
+    border-color: CanvasText;
+  }
+}
