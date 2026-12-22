@@ -232,4 +232,8 @@ To edit live, set `devtools.chrome.enabled` and `devtools.debugger.remote-enable
 - [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) by MrOtherGuy, which loads the scripts
 - [Second Sidebar for Firefox](https://github.com/aminought/firefox-second-sidebar) by aminought
 
-License notices for reused code are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). GlassFox is not made or endorsed by Mozilla.
+GlassFox is not made or endorsed by Mozilla.
+
+## License
+
+[MIT](LICENSE). Notices for reused code are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
